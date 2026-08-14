@@ -237,6 +237,65 @@ CREATE TABLE IF NOT EXISTS lead_verification_queue (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS lead_verification_jobs (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  business_id UUID NOT NULL REFERENCES businesses(id),
+  campaign_id UUID NOT NULL REFERENCES campaigns(id),
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  status TEXT NOT NULL,
+  profile_id TEXT NOT NULL,
+  requested_by UUID NOT NULL REFERENCES users(id),
+  started_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  checks_completed INTEGER NOT NULL DEFAULT 0,
+  checks_passed INTEGER NOT NULL DEFAULT 0,
+  checks_failed INTEGER NOT NULL DEFAULT 0,
+  checks_unknown INTEGER NOT NULL DEFAULT 0,
+  retry_count INTEGER NOT NULL DEFAULT 0,
+  error_message TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lead_verification_jobs_lead ON lead_verification_jobs(lead_id);
+CREATE INDEX IF NOT EXISTS idx_lead_verification_jobs_status ON lead_verification_jobs(tenant_id, status);
+
+CREATE TABLE IF NOT EXISTS lead_verification_evidence (
+  id UUID PRIMARY KEY,
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  verification_job_id UUID NOT NULL REFERENCES lead_verification_jobs(id),
+  check_type TEXT NOT NULL,
+  status TEXT NOT NULL,
+  evidence TEXT NOT NULL,
+  source TEXT NOT NULL,
+  source_url TEXT,
+  checked_at TIMESTAMPTZ NOT NULL,
+  metadata JSONB
+);
+CREATE INDEX IF NOT EXISTS idx_lead_verification_evidence_lead ON lead_verification_evidence(lead_id);
+
+CREATE TABLE IF NOT EXISTS lead_verification_history (
+  id UUID PRIMARY KEY,
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  job_id UUID NOT NULL REFERENCES lead_verification_jobs(id),
+  status TEXT NOT NULL,
+  score NUMERIC,
+  profile TEXT NOT NULL,
+  explanation TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lead_verification_history_lead ON lead_verification_history(lead_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS lead_data_freshness (
+  lead_id UUID PRIMARY KEY REFERENCES leads(id),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  last_discovered_at TIMESTAMPTZ,
+  last_verified_at TIMESTAMPTZ,
+  next_verification_at TIMESTAMPTZ
+);
+
 CREATE TABLE IF NOT EXISTS lead_verifications (
   id UUID PRIMARY KEY,
   lead_id UUID NOT NULL REFERENCES leads(id),

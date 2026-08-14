@@ -241,6 +241,30 @@ Implemented on top of Prompt 03:
 
 ---
 
+## Prompt 05 — Lead Verification + Evidence Engine
+
+Implemented on top of Prompt 04:
+
+- Verification jobs, evidence, history, and data freshness models
+- Configurable profiles (`standard` / `strict` / `enterprise`) + weights in `src/config/verification.ts`
+- Checks: business identity, website, email, phone, location, industry, business type, source, domain consistency, duplicates
+- `verificationRuleEngine` + Verification Confidence Score (not a genuineness %)
+- `MockVerificationProvider` with verified / partial / failed / unavailable scenarios
+- Queue service: enqueue lead/campaign/selected, process, retry, re-verify
+- Rate limiting + verification credit architecture (no browser deduction)
+- Leads list/detail verification UI with transparent explanations
+- Tests: `npm test` (Prompt 02–05)
+
+### Intentionally deferred (Prompt 06+)
+
+- AI qualification / campaign fit scoring depth
+- Overall lead quality score beyond verification confidence
+- Automatic re-verification scheduler
+- Live website reachability / paid verification vendors
+- Final credit billing for verification
+
+---
+
 ## License
 
 Proprietary — LeadX

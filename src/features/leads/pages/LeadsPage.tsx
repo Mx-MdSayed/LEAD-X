@@ -41,6 +41,12 @@ export function LeadsPage() {
     businessId: activeBusiness?.id ?? null,
   })
 
+  const [selected, setSelected] = useState<string[]>([])
+  const [verifying, setVerifying] = useState(false)
+  const [resultMap, setResultMap] = useState<
+    Record<string, { score: number | null; verifiedAt: string | null }>
+  >({})
+
   const campaigns = useMemo(
     () =>
       seedData.campaigns.filter(
@@ -68,6 +74,17 @@ export function LeadsPage() {
           search: debouncedSearch || null,
         })
         setLeads(rows)
+        const map: Record<string, { score: number | null; verifiedAt: string | null }> = {}
+        await Promise.all(
+          rows.map(async (lead) => {
+            const result = await services.verificationQueue.getResult(lead.id)
+            map[lead.id] = {
+              score: result?.confidenceScore ?? null,
+              verifiedAt: result?.verifiedAt ?? null,
+            }
+          }),
+        )
+        setResultMap(map)
       } catch (error) {
         const safe = toUserSafeError(error)
         push({ title: safe.title, description: safe.message, tone: 'error' })
@@ -76,6 +93,31 @@ export function LeadsPage() {
       }
     })()
   }, [filters, debouncedSearch, can, push])
+
+  const toggleSelect = (id: string) => {
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
+
+  const verifySelected = async () => {
+    if (!selected.length) return
+    setVerifying(true)
+    try {
+      await services.verificationQueue.enqueueSelected(selected)
+      push({ title: 'Batch verification complete', tone: 'success' })
+      setSelected([])
+      // reload
+      const rows = await services.leadService.listLeads({
+        ...filters,
+        search: debouncedSearch || null,
+      })
+      setLeads(rows)
+    } catch (error) {
+      const safe = toUserSafeError(error)
+      push({ title: safe.title, description: safe.message, tone: 'error' })
+    } finally {
+      setVerifying(false)
+    }
+  }
 
   if (!can('lead.view')) {
     return (
@@ -90,11 +132,23 @@ export function LeadsPage() {
     <div>
       <PageHeader
         title="Leads"
-        description="Newly discovered leads start unverified. Quality scoring arrives in a later prompt."
+        description="Discovered leads start unverified. Verification is evidence-based — never a conversion guarantee."
         actions={
-          <Button variant="outline" disabled>
-            Export (soon)
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {can('lead.verify') ? (
+              <Button
+                variant="secondary"
+                disabled={!selected.length || verifying}
+                loading={verifying}
+                onClick={() => void verifySelected()}
+              >
+                Verify Selected ({selected.length})
+              </Button>
+            ) : null}
+            <Button variant="outline" disabled>
+              Export (soon)
+            </Button>
+          </div>
         }
       />
 
@@ -181,7 +235,9 @@ export function LeadsPage() {
               <option value="pending">Pending</option>
               <option value="in_progress">In progress</option>
               <option value="verified">Verified</option>
+              <option value="partially_verified">Partially verified</option>
               <option value="failed">Failed</option>
+              <option value="unavailable">Unable to verify</option>
             </select>
           </label>
           <Input
@@ -215,53 +271,71 @@ export function LeadsPage() {
               <table className="min-w-full text-left text-sm">
                 <thead className="border-b border-ink-100 bg-ink-50/80 text-ink-500">
                   <tr>
+                    <th className="px-4 py-3 font-medium">
+                      <span className="sr-only">Select</span>
+                    </th>
                     <th className="px-4 py-3 font-medium">Business</th>
                     <th className="px-4 py-3 font-medium">Industry</th>
                     <th className="px-4 py-3 font-medium">Type</th>
                     <th className="px-4 py-3 font-medium">Location</th>
                     <th className="px-4 py-3 font-medium">Source</th>
                     <th className="px-4 py-3 font-medium">Verification</th>
+                    <th className="px-4 py-3 font-medium">Confidence</th>
+                    <th className="px-4 py-3 font-medium">Verified</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3 font-medium">Quality</th>
-                    <th className="px-4 py-3 font-medium">Created</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {leads.map((lead) => (
-                    <tr key={lead.id} className="border-b border-ink-50">
-                      <td className="px-4 py-3">
-                        <Link
-                          to={`/app/leads/${lead.id}`}
-                          className="font-medium text-ink-900 hover:text-brand-700"
-                        >
-                          {lead.businessName}
-                        </Link>
-                        {lead.isMock ? (
-                          <Badge className="ml-2" tone="warning">
-                            mock
-                          </Badge>
-                        ) : null}
-                      </td>
-                      <td className="px-4 py-3 text-ink-600">{lead.industry ?? '—'}</td>
-                      <td className="px-4 py-3 text-ink-600">{lead.businessType ?? '—'}</td>
-                      <td className="px-4 py-3 text-ink-600">
-                        {[lead.city, lead.state].filter(Boolean).join(', ') || '—'}
-                      </td>
-                      <td className="px-4 py-3 text-ink-600">{lead.sourceProvider}</td>
-                      <td className="px-4 py-3">
-                        <VerificationStatusBadge status={lead.verificationStatus} />
-                      </td>
-                      <td className="px-4 py-3">
-                        <LeadStatusBadge status={lead.status} />
-                      </td>
-                      <td className="px-4 py-3 text-ink-500">
-                        {lead.qualityScore == null ? 'Pending' : lead.qualityScore}
-                      </td>
-                      <td className="px-4 py-3 text-ink-500">
-                        {new Date(lead.createdAt).toLocaleDateString()}
-                      </td>
-                    </tr>
-                  ))}
+                  {leads.map((lead) => {
+                    const meta = resultMap[lead.id]
+                    return (
+                      <tr key={lead.id} className="border-b border-ink-50">
+                        <td className="px-4 py-3">
+                          <input
+                            type="checkbox"
+                            checked={selected.includes(lead.id)}
+                            onChange={() => toggleSelect(lead.id)}
+                            aria-label={`Select ${lead.businessName}`}
+                          />
+                        </td>
+                        <td className="px-4 py-3">
+                          <Link
+                            to={`/app/leads/${lead.id}`}
+                            className="font-medium text-ink-900 hover:text-brand-700"
+                          >
+                            {lead.businessName}
+                          </Link>
+                          {lead.isMock ? (
+                            <Badge className="ml-2" tone="warning">
+                              mock
+                            </Badge>
+                          ) : null}
+                        </td>
+                        <td className="px-4 py-3 text-ink-600">{lead.industry ?? '—'}</td>
+                        <td className="px-4 py-3 text-ink-600">{lead.businessType ?? '—'}</td>
+                        <td className="px-4 py-3 text-ink-600">
+                          {[lead.city, lead.state].filter(Boolean).join(', ') || '—'}
+                        </td>
+                        <td className="px-4 py-3 text-ink-600">{lead.sourceProvider}</td>
+                        <td className="px-4 py-3">
+                          <VerificationStatusBadge status={lead.verificationStatus} />
+                        </td>
+                        <td className="px-4 py-3 text-ink-600">
+                          {meta?.score != null ? `${meta.score}/100` : '—'}
+                        </td>
+                        <td className="px-4 py-3 text-ink-500">
+                          {meta?.verifiedAt
+                            ? new Date(meta.verifiedAt).toLocaleDateString()
+                            : '—'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <LeadStatusBadge status={lead.status} />
+                        </td>
+                        <td className="px-4 py-3 text-ink-500">Pending</td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </CardBody>
@@ -280,8 +354,21 @@ export function LeadsPage() {
                     {lead.isMock ? <Badge tone="warning">mock</Badge> : null}
                   </div>
                   <p className="mt-2 text-sm text-ink-500">
-                    {lead.sourceProvider} · Quality: Pending
+                    {lead.sourceProvider} · Confidence:{' '}
+                    {resultMap[lead.id]?.score != null
+                      ? `${resultMap[lead.id]!.score}/100`
+                      : '—'}
                   </p>
+                  {can('lead.verify') ? (
+                    <label className="mt-2 flex items-center gap-2 text-sm text-ink-600">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(lead.id)}
+                        onChange={() => toggleSelect(lead.id)}
+                      />
+                      Select for verification
+                    </label>
+                  ) : null}
                 </CardBody>
               </Card>
             ))}

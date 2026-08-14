@@ -577,6 +577,12 @@ export const seedData = {
     createdAt: string
   }>,
 
+  leadVerificationJobs: [] as import('@/types').LeadVerificationJob[],
+  leadVerificationEvidence: [] as import('@/types').LeadVerificationEvidence[],
+  leadVerificationHistory: [] as import('@/types').LeadVerificationHistory[],
+  leadVerificationResults: [] as import('@/types').LeadVerificationResult[],
+  leadDataFreshness: [] as import('@/types').LeadDataFreshness[],
+
   leadActivities: [] as import('@/types').LeadActivity[],
 
   leadScores: [

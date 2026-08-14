@@ -12,8 +12,9 @@ import {
   ErrorState,
   LoadingState,
 } from '@/components/ui'
+import { LeadVerificationPanel } from '@/features/leads/components/LeadVerificationPanel'
 import { services } from '@/services'
-import type { Lead, LeadSourceRecord } from '@/types'
+import type { Lead, LeadSourceRecord, LeadVerificationResult } from '@/types'
 import { seedData } from '@/data/seed'
 import { cn } from '@/lib/cn'
 
@@ -25,6 +26,7 @@ export function LeadDetailPage() {
   const [loading, setLoading] = useState(true)
   const [lead, setLead] = useState<Lead | null>(null)
   const [source, setSource] = useState<LeadSourceRecord | null>(null)
+  const [verificationResult, setVerificationResult] = useState<LeadVerificationResult | null>(null)
   const [error, setError] = useState(false)
 
   useEffect(() => {
@@ -33,12 +35,14 @@ export function LeadDetailPage() {
       setLoading(true)
       setError(false)
       try {
-        const [l, s] = await Promise.all([
+        const [l, s, r] = await Promise.all([
           services.leadService.getLead(leadId),
           services.leadService.getSourceRecord(leadId),
+          services.verificationQueue.getResult(leadId),
         ])
         setLead(l)
         setSource(s)
+        setVerificationResult(r)
       } catch {
         setError(true)
         setLead(null)
@@ -121,8 +125,16 @@ export function LeadDetailPage() {
               <Field label="Business" value={lead.businessName} />
               <Field label="Industry" value={lead.industry ?? '—'} />
               <Field label="Status" value={lead.status} />
-              <Field label="Verification" value={lead.verificationStatus} />
-              <Field label="Quality score" value="Not available yet" />
+              <Field label="Verification" value={lead.verificationStatus.replace(/_/g, ' ')} />
+              <Field
+                label="Verification confidence"
+                value={
+                  verificationResult?.confidenceScore != null
+                    ? `${verificationResult.confidenceScore}/100`
+                    : 'Not available'
+                }
+              />
+              <Field label="Overall quality score" value="Not available yet (Prompt 06)" />
               <Field label="Source" value={lead.sourceProvider} />
             </>
           ) : null}
@@ -184,14 +196,15 @@ export function LeadDetailPage() {
             </>
           ) : null}
           {tab === 'verification' ? (
-            <>
-              <Field label="Verification status" value="Pending Verification" />
-              <Field label="Quality score" value="Not available yet" />
-              <p className="sm:col-span-2 text-ink-600">
-                Provider return does not mean verified. Verification and scoring ship in later
-                prompts.
-              </p>
-            </>
+            <div className="sm:col-span-2">
+              <LeadVerificationPanel
+                lead={lead}
+                onUpdated={(updated) => {
+                  setLead(updated)
+                  void services.verificationQueue.getResult(updated.id).then(setVerificationResult)
+                }}
+              />
+            </div>
           ) : null}
           {tab === 'activity' ? (
             <p className="sm:col-span-2 text-ink-500">No lead activity events yet.</p>

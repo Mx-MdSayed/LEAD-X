@@ -14,6 +14,13 @@ import {
 import { leadNormalizationService } from '@/services/leads/leadNormalizationService'
 import { leadDeduplicationService } from '@/services/leads/leadDeduplicationService'
 import { MockVerificationProvider } from '@/services/verification/mock'
+import {
+  verificationQueueService,
+  leadVerificationService,
+} from '@/services/verification/verificationQueueService'
+import { verificationRuleEngine } from '@/services/verification/verificationRuleEngine'
+import { verificationScoreService } from '@/services/verification/verificationScoreService'
+import { verificationCreditService } from '@/services/verification/verificationCreditService'
 import { MockCreditService } from '@/services/credits/mock'
 import {
   creditCheckService,
@@ -74,6 +81,11 @@ export const services = {
   creditCheck: creditCheckService,
   creditUsage: creditUsageService,
   verification: new MockVerificationProvider(),
+  verificationQueue: verificationQueueService,
+  leadVerification: leadVerificationService,
+  verificationRules: verificationRuleEngine,
+  verificationScore: verificationScoreService,
+  verificationCredits: verificationCreditService,
   credits: new MockCreditService(),
   subscription: new MockSubscriptionService(),
   notifications: new MockNotificationService(),
@@ -97,4 +109,7 @@ export {
   leadService,
   creditCheckService,
   creditUsageService,
+  verificationQueueService,
+  leadVerificationService,
+  verificationCreditService,
 }
