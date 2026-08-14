@@ -50,6 +50,15 @@ import { tenantService } from '@/services/tenant/tenantService'
 import { businessService } from '@/services/business/businessService'
 import { leadCampaignService } from '@/services/leads/leadCampaignService'
 import { analyticsService } from '@/services/analytics/analyticsService'
+import { leadDiscoveryEngine } from '@/services/discovery/leadDiscoveryEngine'
+import { discoveryProviderRegistry } from '@/services/discovery/discoveryProviderRegistry'
+import { smartQueryBuilder } from '@/services/discovery/smartQueryBuilder'
+import { csvImportService } from '@/services/discovery/csvImportService'
+import { discoveryAnalyticsService } from '@/services/discovery/discoveryAnalyticsService'
+import { leadSourceService } from '@/services/discovery/leadSourceService'
+import { leadIdentityService } from '@/services/discovery/leadIdentityService'
+import { keywordSynonymService } from '@/services/discovery/keywordSynonymService'
+import { providerSelectionService } from '@/services/discovery/providerSelectionService'
 import { teamService } from '@/services/team/teamService'
 import { permissionService } from '@/services/permissions/permissionService'
 import { subscriptionLimitService } from '@/services/limits/subscriptionLimitService'
@@ -134,6 +143,15 @@ export const services = {
   payments: createPaymentProvider(),
   leadCampaigns: leadCampaignService,
   analytics: analyticsService,
+  discoveryEngine: leadDiscoveryEngine,
+  discoveryProviders: discoveryProviderRegistry,
+  smartQuery: smartQueryBuilder,
+  csvImport: csvImportService,
+  discoveryAnalytics: discoveryAnalyticsService,
+  leadSources: leadSourceService,
+  leadIdentity: leadIdentityService,
+  keywordSynonyms: keywordSynonymService,
+  providerSelection: providerSelectionService,
 }
 
 export type Services = typeof services

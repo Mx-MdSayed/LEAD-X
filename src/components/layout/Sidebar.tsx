@@ -12,6 +12,7 @@ import {
   IndianRupee,
   Layers,
   LayoutDashboard,
+  Radar,
   Settings,
   Shield,
   Target,
@@ -42,6 +43,7 @@ const ICONS: Record<string, LucideIcon> = {
   Coins,
   IndianRupee,
   Activity,
+  Radar,
 }
 
 export function SidebarNav({

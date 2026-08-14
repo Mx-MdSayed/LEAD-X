@@ -666,6 +666,21 @@ export const seedData = {
   leadDuplicates: [] as import('@/types').LeadDuplicate[],
 
   leadDiscoveryJobs: [] as import('@/types').LeadDiscoveryJob[],
+  discoveryProviderConfigs: [] as import('@/types').DiscoveryProviderConfig[],
+  leadCanonicalSources: [] as import('@/types').LeadCanonicalSource[],
+  leadFieldSources: [] as import('@/types').LeadFieldSource[],
+  leadDiscoveryHistory: [] as import('@/types').LeadDiscoveryHistoryEntry[],
+  leadImportBatches: [] as import('@/types').LeadImportBatch[],
+  discoveryRejections: [] as import('@/types').DiscoveryRejectionRecord[],
+  providerSearchStates: [] as import('@/types').ProviderSearchState[],
+  providerHealthEvents: [] as Array<{
+    id: string
+    provider: string
+    ok: boolean
+    latencyMs: number
+    rateLimited: boolean
+    at: string
+  }>,
 
   verificationQueue: [] as Array<{
     id: string

@@ -128,6 +128,11 @@ const OwnerBillingPage = lazy(() =>
     default: m.OwnerBillingPage,
   })),
 )
+const OwnerDiscoveryPage = lazy(() =>
+  import('@/features/admin/pages/OwnerDiscoveryPage').then((m) => ({
+    default: m.OwnerDiscoveryPage,
+  })),
+)
 const NotificationsPage = lazy(() =>
   import('@/features/notifications/pages/NotificationsPage').then((m) => ({
     default: m.NotificationsPage,
@@ -255,6 +260,7 @@ export function AppRouter() {
           <Route path="plans" element={<Lazy><AdminPlansPage /></Lazy>} />
           <Route path="credits" element={<Lazy><AdminCreditsPage /></Lazy>} />
           <Route path="billing" element={<Lazy><OwnerBillingPage /></Lazy>} />
+          <Route path="discovery" element={<Lazy><OwnerDiscoveryPage /></Lazy>} />
           <Route path="settings" element={<Lazy><AdminSettingsPage /></Lazy>} />
           <Route path="activity" element={<Lazy><AdminActivityPage /></Lazy>} />
         </Route>
