@@ -31,6 +31,7 @@ export const ADMIN_NAV = [
   { label: 'Credits', path: '/admin/credits', icon: 'Coins' },
   { label: 'Platform billing', path: '/admin/billing', icon: 'IndianRupee' },
   { label: 'Discovery', path: '/admin/discovery', icon: 'Radar' },
+  { label: 'AI', path: '/admin/ai', icon: 'Sparkles' },
   { label: 'Settings', path: '/admin/settings', icon: 'Settings' },
   { label: 'Activity', path: '/admin/activity', icon: 'Activity' },
 ] as const

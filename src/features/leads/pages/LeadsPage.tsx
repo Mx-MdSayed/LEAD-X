@@ -204,6 +204,7 @@ export function LeadsPage() {
             ['verified', 'Verified'],
             ['qualified', 'Qualified'],
             ['high_quality', 'High quality'],
+            ['recommended', 'Recommended'],
             ['saved', 'Saved'],
             ['viewed', 'Viewed'],
           ] as const
@@ -418,11 +419,28 @@ export function LeadsPage() {
             >
               <option value="newest">Newest</option>
               <option value="oldest">Oldest</option>
-              <option value="quality_desc">Quality: High → Low</option>
+              <option value="quality_desc">Highest Quality</option>
+              <option value="trust_desc">Highest Trust</option>
+              <option value="intent_desc">Highest Intent</option>
+              <option value="confidence_desc">Highest Confidence</option>
               <option value="relevance_desc">Relevance: High → Low</option>
               <option value="verification_desc">Verification: High → Low</option>
+              <option value="recently_verified">Recently Verified</option>
             </select>
           </label>
+          <Input
+            label="Trust min"
+            type="number"
+            min={0}
+            max={100}
+            value={filters.trustMin ?? ''}
+            onChange={(e) =>
+              setFilters((f) => ({
+                ...f,
+                trustMin: e.target.value === '' ? null : Number(e.target.value),
+              }))
+            }
+          />
           <Input
             label="Source"
             value={filters.source ?? ''}

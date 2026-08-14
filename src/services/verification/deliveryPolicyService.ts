@@ -6,9 +6,10 @@ import type {
 } from '@/types'
 import { verificationAdminConfig } from '@/config/verification'
 import { verificationPolicyService } from './verificationPolicyService'
+import { qualificationPolicyService } from '@/services/ai/qualificationPolicyService'
 
 /**
- * Delivery gate — verification status ≠ quality ≠ conversion.
+ * Delivery gate — verification + optional qualification policy.
  * FAILED leads are not delivered as high-confidence by default.
  */
 export const deliveryPolicyService = {
@@ -52,26 +53,53 @@ export const deliveryPolicyService = {
       }
     }
 
-    if (policy === 'ONLY_VERIFIED') {
-      const allowed = status === 'verified'
-      return {
-        allowed,
-        policy,
-        reason: allowed
-          ? 'Lead meets ONLY_VERIFIED delivery policy.'
-          : `ONLY_VERIFIED policy requires verified status (current: ${status}).`,
-        verificationStatus: status,
+    let allowed =
+      policy === 'ONLY_VERIFIED'
+        ? status === 'verified'
+        : status === 'verified' || status === 'partially_verified'
+
+    // Qualification / quality gate (Prompt 12) — when a campaign policy exists
+    const qPolicy = qualificationPolicyService.resolve({
+      tenantId: lead.tenantId,
+      businessId: lead.businessId,
+      campaignId: lead.campaignId,
+    })
+    if (allowed && qPolicy.id !== 'qpol_default') {
+      if (
+        qPolicy.requireVerification &&
+        status !== 'verified' &&
+        status !== 'partially_verified'
+      ) {
+        allowed = false
+      }
+      if (
+        allowed &&
+        lead.qualityScore != null &&
+        lead.qualityScore < qPolicy.minimumQualityScore
+      ) {
+        allowed = false
+      }
+      if (
+        allowed &&
+        lead.trustScore != null &&
+        lead.trustScore < qPolicy.minimumTrustScore
+      ) {
+        allowed = false
+      }
+      if (
+        allowed &&
+        lead.qualificationStatus === 'unqualified'
+      ) {
+        allowed = false
       }
     }
 
-    // VERIFIED_OR_PARTIAL
-    const allowed = status === 'verified' || status === 'partially_verified'
     return {
       allowed,
       policy,
       reason: allowed
-        ? 'Lead meets VERIFIED_OR_PARTIAL delivery policy.'
-        : `VERIFIED_OR_PARTIAL policy not met (current: ${status}).`,
+        ? `Lead meets ${policy} delivery policy${qPolicy.id !== 'qpol_default' ? ' and qualification policy' : ''}.`
+        : `Delivery blocked by verification/quality policy (verification: ${status}, quality: ${lead.qualityScore ?? 'n/a'}).`,
       verificationStatus: status,
     }
   },

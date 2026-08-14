@@ -51,7 +51,12 @@ export interface LeadQualificationResult {
   relevanceScore: number | null
   intentScore: number | null
   qualityScore: number | null
+  fitScore?: number | null
+  riskScore?: number | null
+  dataCompletenessScore?: number | null
   qualityClassification: QualityClassification
+  aiClassification?: import('./qualificationEngine').AiClassification | null
+  lifecycleStatus?: import('./qualificationEngine').AiQualificationLifecycle
   matchedCriteria: string[]
   unmatchedCriteria: string[]
   positiveSignals: string[]
@@ -62,9 +67,16 @@ export interface LeadQualificationResult {
   /** null unless provider returns a reliable confidence */
   confidence: number | null
   scoreBreakdown: ScoreBreakdown | null
+  componentBreakdown?: import('./qualificationEngine').QualityComponentBreakdown | null
+  missingInformation?: string[]
+  evidence?: string[]
+  priority?: import('./qualificationEngine').LeadPriority | null
+  segment?: import('./qualificationEngine').LeadSegment | null
+  trustScoreSnapshot?: number | null
   provider: string
   model: string | null
   promptVersion: string
+  policyVersion?: string
   createdAt: ISODateString
 }
 
@@ -110,4 +122,4 @@ export interface QualifyLeadInput {
   profileHint?: 'auto' | 'force'
 }
 
-export const QUALIFICATION_PROMPT_VERSION = 'lead-qualification-v1'
+export const QUALIFICATION_PROMPT_VERSION = 'lead-qualification-v2'

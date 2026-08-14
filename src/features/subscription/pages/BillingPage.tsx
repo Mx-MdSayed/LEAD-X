@@ -18,6 +18,7 @@ import type {
   Invoice,
   Payment,
   Subscription,
+  TenantAiUsageSummary,
 } from '@/types'
 import { toUserSafeError } from '@/lib/errors'
 import { cn } from '@/lib/cn'
@@ -37,18 +38,20 @@ export function BillingPage() {
   const [usage, setUsage] = useState<Awaited<
     ReturnType<typeof services.planLimits.getUsageSnapshot>
   >>(null)
+  const [aiUsage, setAiUsage] = useState<TenantAiUsageSummary | null>(null)
   const [busy, setBusy] = useState(false)
 
   const load = async () => {
     setLoading(true)
     try {
-      const [s, p, i, l, b, u] = await Promise.all([
+      const [s, p, i, l, b, u, ai] = await Promise.all([
         services.billing.getCurrentSubscription(),
         services.billing.listPayments(),
         services.billing.listInvoices(),
         services.creditService.getLedger(),
         services.creditService.getBalance(),
         services.planLimits.getUsageSnapshot(),
+        services.aiUsage.getTenantUsage().catch(() => null),
       ])
       setSub(s)
       setPayments(p)
@@ -56,6 +59,7 @@ export function BillingPage() {
       setLedger(l)
       setBalance(b)
       setUsage(u)
+      setAiUsage(ai)
     } catch (error) {
       const safe = toUserSafeError(error)
       push({ title: safe.title, description: safe.message, tone: 'error' })
@@ -187,6 +191,29 @@ export function BillingPage() {
                 <UsageCard key={card.feature} {...card} />
               ))}
             </div>
+          </CardBody>
+        </Card>
+      ) : null}
+
+      {aiUsage ? (
+        <Card className="mt-4">
+          <CardBody className="text-sm">
+            <h2 className="mb-2 font-semibold text-ink-900">AI Qualifications</h2>
+            <p className="font-display text-xl font-semibold text-ink-950">
+              {aiUsage.unlimited
+                ? 'Unlimited'
+                : `${aiUsage.qualificationsUsed} / ${aiUsage.qualificationsLimit ?? '—'}`}
+            </p>
+            <p className="mt-1 text-ink-500">
+              AI credits used this period: {aiUsage.aiCreditsUsed}
+              {aiUsage.aiCreditsRemaining != null
+                ? ` · Remaining slot: ${aiUsage.aiCreditsRemaining}`
+                : ''}
+            </p>
+            <p className="mt-1 text-xs text-ink-400">
+              Period {new Date(aiUsage.periodStart).toLocaleDateString()} –{' '}
+              {new Date(aiUsage.periodEnd).toLocaleDateString()}
+            </p>
           </CardBody>
         </Card>
       ) : null}

@@ -627,6 +627,24 @@ export const leadService = {
     if (filters.qualityMax != null) {
       rows = rows.filter((l) => l.qualityScore != null && l.qualityScore <= filters.qualityMax!)
     }
+    if (filters.trustMin != null) {
+      rows = rows.filter((l) => l.trustScore != null && l.trustScore >= filters.trustMin!)
+    }
+    if (filters.trustMax != null) {
+      rows = rows.filter((l) => l.trustScore != null && l.trustScore <= filters.trustMax!)
+    }
+    if (filters.intentMin != null) {
+      rows = rows.filter((l) => l.intentScore != null && l.intentScore >= filters.intentMin!)
+    }
+    if (filters.confidenceMin != null) {
+      rows = rows.filter((l) => {
+        const r = seedData.leadQualificationResults.find((x) => x.leadId === l.id)
+        return r?.confidence != null && r.confidence >= filters.confidenceMin!
+      })
+    }
+    if (filters.priority) {
+      rows = rows.filter((l) => l.priority === filters.priority)
+    }
     if (filters.relevanceMin != null) {
       rows = rows.filter(
         (l) => l.relevanceScore != null && l.relevanceScore >= filters.relevanceMin!,
@@ -668,6 +686,18 @@ export const leadService = {
           l.qualityClassification === 'excellent' || l.qualityClassification === 'high',
       )
     }
+    if (filters.inboxView === 'recommended') {
+      rows = rows.filter(
+        (l) =>
+          (l.verificationStatus === 'verified' ||
+            l.verificationStatus === 'partially_verified') &&
+          l.qualityScore != null &&
+          l.qualityScore >= 65 &&
+          (l.relevanceScore == null || l.relevanceScore >= 55) &&
+          l.duplicateRisk !== 'HIGH' &&
+          l.qualificationStatus !== 'unqualified',
+      )
+    }
     if (filters.inboxView === 'saved') rows = rows.filter((l) => l.isSaved)
     if (filters.inboxView === 'viewed') {
       rows = rows.filter((l) => l.deliveryStatus === 'viewed')
@@ -699,6 +729,19 @@ export const leadService = {
           return (b.relevanceScore ?? -1) - (a.relevanceScore ?? -1)
         case 'verification_desc':
           return verificationScore(b.id) - verificationScore(a.id)
+        case 'trust_desc':
+          return (b.trustScore ?? -1) - (a.trustScore ?? -1)
+        case 'intent_desc':
+          return (b.intentScore ?? -1) - (a.intentScore ?? -1)
+        case 'confidence_desc': {
+          const ca =
+            seedData.leadQualificationResults.find((r) => r.leadId === a.id)?.confidence ?? -1
+          const cb =
+            seedData.leadQualificationResults.find((r) => r.leadId === b.id)?.confidence ?? -1
+          return cb - ca
+        }
+        case 'recently_verified':
+          return (b.lastVerifiedAt ?? '').localeCompare(a.lastVerifiedAt ?? '')
         case 'newest':
         default:
           return b.createdAt.localeCompare(a.createdAt)
