@@ -42,6 +42,9 @@ export function LeadDetailPage() {
   const [campaignMatches, setCampaignMatches] = useState<
     Awaited<ReturnType<typeof services.leadCampaigns.listForLead>>
   >([])
+  const [canonicalSources, setCanonicalSources] = useState<
+    Awaited<ReturnType<typeof services.leadSources.listSourcesForLead>>
+  >([])
 
   useEffect(() => {
     void (async () => {
@@ -49,16 +52,18 @@ export function LeadDetailPage() {
       setLoading(true)
       setError(false)
       try {
-        const [l, s, r, matches] = await Promise.all([
+        const [l, s, r, matches, sources] = await Promise.all([
           services.leadService.getLead(leadId),
           services.leadService.getSourceRecord(leadId),
           services.verificationQueue.getResult(leadId),
           services.leadCampaigns.listForLead(leadId).catch(() => []),
+          services.leadSources.listSourcesForLead(leadId).catch(() => []),
         ])
         setLead(l)
         setSource(s)
         setVerificationResult(r)
         setCampaignMatches(matches)
+        setCanonicalSources(sources)
         void services.delivery.markViewed(leadId).then(setLead).catch(() => undefined)
       } catch {
         setError(true)
@@ -205,7 +210,10 @@ export function LeadDetailPage() {
               <Field label="Business name" value={lead.businessName} />
               <Field label="Business type" value={lead.businessType ?? '—'} />
               <Field label="Industry" value={lead.industry ?? '—'} />
-              <Field label="Description" value={lead.description ?? '—'} />
+              <Field
+                label="Description"
+                value={(lead as { description?: string | null }).description ?? '—'}
+              />
             </>
           ) : null}
           {tab === 'contact' ? (
@@ -227,14 +235,40 @@ export function LeadDetailPage() {
           ) : null}
           {tab === 'source' ? (
             <>
-              <Field label="Source" value={lead.sourceProvider} />
+              <Field label="Discovered from" value={lead.sourceProvider} />
               <Field label="Source record ID" value={lead.sourceRecordId ?? '—'} />
               <Field label="Source URL" value={lead.sourceUrl ?? '—'} />
               <Field label="Mock" value={lead.isMock ? 'Yes' : 'No'} />
               <Field
-                label="Fetched at"
-                value={source ? new Date(source.fetchedAt).toLocaleString() : '—'}
+                label="First / last seen"
+                value={
+                  canonicalSources[0]
+                    ? `${new Date(canonicalSources[0].firstSeenAt).toLocaleString()} → ${new Date(canonicalSources[0].lastSeenAt).toLocaleString()}`
+                    : source
+                      ? new Date(source.fetchedAt).toLocaleString()
+                      : '—'
+                }
               />
+              <div className="sm:col-span-2">
+                <p className="text-ink-500">Sources</p>
+                {canonicalSources.length === 0 ? (
+                  <p className="font-medium text-ink-900">{lead.sourceProvider}</p>
+                ) : (
+                  <ul className="mt-1 space-y-1">
+                    {canonicalSources.map((s) => (
+                      <li key={s.id} className="font-medium text-ink-900">
+                        {s.sourceName}
+                        {s.externalId ? ` · ${s.externalId}` : ''}
+                        {s.sourceUrl ? ` · ${s.sourceUrl}` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <p className="sm:col-span-2 text-xs text-ink-500">
+                Source attribution supports auditability. Verification and qualification are separate
+                steps — discovery does not claim genuineness.
+              </p>
             </>
           ) : null}
           {tab === 'campaign' ? (

@@ -41,11 +41,19 @@ export function CampaignDiscoveryPanel({
   const [activeStep, setActiveStep] = useState<StepKey | null>(null)
   const [doneSteps, setDoneSteps] = useState<StepKey[]>([])
   const [summary, setSummary] = useState<DiscoverySummary | null>(null)
+  const [targetingPreview, setTargetingPreview] = useState<Awaited<
+    ReturnType<typeof services.smartQuery.preview>
+  > | null>(null)
 
   useEffect(() => {
     if (!open) return
     void services.creditUsage.previewUsage(campaign.tenantId).then(setCreditPreview)
-  }, [open, campaign.tenantId])
+    try {
+      setTargetingPreview(services.smartQuery.preview(campaign))
+    } catch {
+      setTargetingPreview(null)
+    }
+  }, [open, campaign.tenantId, campaign])
 
   const resetProgress = () => {
     setActiveStep(null)
@@ -137,31 +145,63 @@ export function CampaignDiscoveryPanel({
               <div>
                 <dt className="text-ink-500">Industries</dt>
                 <dd className="font-medium">
-                  {campaign.targeting.targetIndustries.join(', ') || '—'}
+                  {targetingPreview?.industry.join(', ') ||
+                    campaign.targeting.targetIndustries.join(', ') ||
+                    '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-ink-500">Business types</dt>
+                <dd className="font-medium">
+                  {targetingPreview?.businessType.join(', ') ||
+                    campaign.targeting.targetBusinessTypes.join(', ') ||
+                    '—'}
                 </dd>
               </div>
               <div>
                 <dt className="text-ink-500">Locations</dt>
                 <dd className="font-medium">
-                  {campaign.targeting.locations.join(', ') || '—'}
+                  {targetingPreview?.locations.join(', ') ||
+                    campaign.targeting.locations.join(', ') ||
+                    '—'}
                 </dd>
               </div>
               <div>
                 <dt className="text-ink-500">Keywords</dt>
                 <dd className="font-medium">
-                  {campaign.targeting.includeKeywords.slice(0, 5).join(', ') || '—'}
+                  {targetingPreview?.keywords.slice(0, 6).join(', ') ||
+                    campaign.targeting.includeKeywords.slice(0, 5).join(', ') ||
+                    '—'}
                 </dd>
               </div>
               <div>
-                <dt className="text-ink-500">Estimated credits</dt>
+                <dt className="text-ink-500">Excluded</dt>
                 <dd className="font-medium">
-                  {creditPreview?.estimatedCredits ?? '—'}
-                  {creditPreview?.remaining != null
-                    ? ` · ${creditPreview.remaining} remaining`
-                    : ''}
+                  {targetingPreview?.excludedKeywords.join(', ') ||
+                    campaign.targeting.excludeKeywords.join(', ') ||
+                    '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-ink-500">Query hash</dt>
+                <dd className="font-mono text-xs">
+                  {targetingPreview?.query.queryHash ?? '—'}
                 </dd>
               </div>
             </dl>
+            {targetingPreview?.synonymSuggestions.length ? (
+              <p className="text-xs text-ink-500">
+                Synonym suggestions (not auto-applied):{' '}
+                {targetingPreview.synonymSuggestions
+                  .slice(0, 4)
+                  .map((s) => `${s.from} → ${s.suggestion}`)
+                  .join('; ')}
+              </p>
+            ) : null}
+            <p className="text-sm text-ink-600">
+              Estimated credits: {creditPreview?.estimatedCredits ?? '—'}
+              {creditPreview?.remaining != null ? ` · ${creditPreview.remaining} remaining` : ''}
+            </p>
 
             {creditPreview && !creditPreview.sufficient ? (
               <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">

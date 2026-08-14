@@ -373,6 +373,33 @@ Implemented on top of Prompt 08:
 
 ---
 
+## Prompt 10 — Multi-Source Lead Discovery + Smart Search Engine
+
+Implemented on top of Prompt 09:
+
+- `leadDiscoveryEngine` — discover / discoverBatch / query build / multi-provider selection / filter / normalize / dedupe / attribute
+- `LeadDiscoveryProvider` + `discoveryProviderRegistry` (MOCK, EXTERNAL stub, USER_IMPORT)
+- `smartQueryBuilder` + keyword normalization + controlled synonym suggestions (never auto-applied)
+- Location modes strict/region/custom; Kolkata/Calcutta normalization (raw preserved)
+- Excluded-keyword filtering + rejection reasons with metrics
+- Identity confidence (`leadIdentityService`) separate from quality/genuineness
+- Canonical sources + field provenance hashes (`leadSourceService`)
+- CSV import with validation (no auto-verify)
+- Discovery history, query hash, provider search cursors, provider health
+- Credits: reserve → consume / release on engine discovery
+- Owner `/admin/discovery` (+ nav); campaign targeting preview in discovery panel
+- Schema: `docs/schema-prompt10.sql`
+- Tests: `src/tests/prompt10.test.ts` (full suite Prompt 02–10)
+
+### Intentionally deferred (Prompt 11+)
+
+- Live paid directory/SERP providers with server keys
+- Aggressive multi-provider parallel fan-out UI
+- Full admin synonym dictionary CRUD
+- Production rate-limit store (Redis)
+
+---
+
 ## License
 
 Proprietary — LeadX
