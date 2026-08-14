@@ -43,6 +43,10 @@ function humanizeCode(code: string): string {
       return 'Validation failed'
     case 'network_failure':
       return 'Network failure'
+    case 'business_archived':
+      return 'Business archived'
+    case 'session_expired':
+      return 'Session expired'
     default:
       return 'Error'
   }

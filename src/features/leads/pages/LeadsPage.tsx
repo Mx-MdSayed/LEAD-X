@@ -35,7 +35,7 @@ export function LeadsPage() {
 
       {leads.length === 0 ? (
         <EmptyState
-          title="No leads yet"
+          title="Your verified leads will appear here."
           description="Activate a campaign to begin discovery. LeadX never fabricates leads to hit a quota."
         />
       ) : (

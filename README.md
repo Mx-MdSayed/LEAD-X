@@ -160,6 +160,32 @@ Credit quantities are intentionally not finalized; the credit service architectu
 
 ---
 
+## Prompt 02 — Auth, multi-tenant, businesses, RBAC
+
+Implemented on top of Prompt 01:
+
+- Registration → auto tenant + OWNER membership + onboarding
+- Login / logout / session persistence (no auto-login)
+- Onboarding wizard (welcome → business → lead interest)
+- Business CRUD, archive/restore, prominent business switcher
+- Team invite/role/suspend/remove foundation (email mocked, never claims delivery)
+- Centralized RBAC (`OWNER` / `ADMIN` / `MANAGER` / `SALES_EXECUTIVE`)
+- Tenant/business isolation in services (foreign IDs → 404)
+- Profile + security settings, subscription limit service
+- Audit events for auth, business, and team actions
+- Tests: `npm test` (19 cases)
+
+### Demo accounts
+
+| Email | Password | Role |
+| --- | --- | --- |
+| `demo@leadx.app` | `password` | OWNER (+ super admin) |
+| `manager@leadx.app` | `password` | MANAGER |
+| `sales@leadx.app` | `password` | SALES_EXECUTIVE |
+| `other@leadx.app` | `password` | OWNER of isolated tenant |
+
+---
+
 ## License
 
 Proprietary — LeadX

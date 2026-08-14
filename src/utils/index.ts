@@ -1,9 +1,9 @@
-export function debounce<T extends (...args: never[]) => void>(
-  fn: T,
+export function debounce<Args extends unknown[]>(
+  fn: (...args: Args) => void,
   waitMs: number,
-): (...args: Parameters<T>) => void {
+): (...args: Args) => void {
   let timer: ReturnType<typeof setTimeout> | undefined
-  return (...args: Parameters<T>) => {
+  return (...args: Args) => {
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => fn(...args), waitMs)
   }

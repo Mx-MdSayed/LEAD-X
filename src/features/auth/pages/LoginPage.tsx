@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { Button, Card, CardBody, Input, useToast } from '@/components/ui'
 import { services } from '@/services'
@@ -13,7 +13,8 @@ interface LoginForm {
 
 export function LoginPage() {
   const navigate = useNavigate()
-  const { refreshSession } = useAuth()
+  const location = useLocation()
+  const { session, refreshSession, onboarding } = useAuth()
   const { push } = useToast()
   const [submitting, setSubmitting] = useState(false)
   const {
@@ -24,17 +25,25 @@ export function LoginPage() {
     defaultValues: { email: 'demo@leadx.app', password: 'password' },
   })
 
+  if (session) {
+    if (onboarding && !onboarding.completed) {
+      return <Navigate to="/onboarding" replace />
+    }
+    const from = (location.state as { from?: string } | null)?.from
+    return <Navigate to={from && from.startsWith('/app') ? from : '/app/dashboard'} replace />
+  }
+
   const onSubmit = handleSubmit(async (values) => {
     setSubmitting(true)
     try {
       await services.auth.login(values)
-      await services.audit.record({
-        action: 'user.login',
-        entityType: 'user',
-        metadata: { email: values.email },
-      })
-      await refreshSession()
-      navigate('/app/dashboard')
+      const next = await refreshSession()
+      if (next && !next.onboardingCompleted) {
+        navigate('/onboarding')
+      } else {
+        const from = (location.state as { from?: string } | null)?.from
+        navigate(from && from.startsWith('/app') ? from : '/app/dashboard')
+      }
     } catch (error) {
       const safe = toUserSafeError(error)
       push({ title: safe.title, description: safe.message, tone: 'error' })
@@ -49,7 +58,7 @@ export function LoginPage() {
         <CardBody>
           <h1 className="text-2xl font-semibold text-ink-900">Welcome back</h1>
           <p className="mt-1 text-sm text-ink-500">
-            Demo login: <code>demo@leadx.app</code> / <code>password</code>
+            Demo: <code>demo@leadx.app</code> / <code>password</code>
           </p>
           <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
             <Input

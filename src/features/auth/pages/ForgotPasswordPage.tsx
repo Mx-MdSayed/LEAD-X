@@ -11,6 +11,7 @@ interface ForgotForm {
 export function ForgotPasswordPage() {
   const { push } = useToast()
   const [submitting, setSubmitting] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -20,11 +21,12 @@ export function ForgotPasswordPage() {
   const onSubmit = handleSubmit(async (values) => {
     setSubmitting(true)
     try {
-      await services.auth.requestPasswordReset(values.email)
+      const result = await services.auth.requestPasswordReset(values.email)
+      setMessage(result.message)
       push({
-        title: 'Check your email',
-        description: 'If an account exists, reset instructions were sent.',
-        tone: 'success',
+        title: 'Reset requested',
+        description: 'Check the message below — email delivery is mocked in development.',
+        tone: 'info',
       })
     } finally {
       setSubmitting(false)
@@ -37,7 +39,7 @@ export function ForgotPasswordPage() {
         <CardBody>
           <h1 className="text-2xl font-semibold text-ink-900">Reset password</h1>
           <p className="mt-1 text-sm text-ink-500">
-            Enter your email and we’ll send reset instructions when available.
+            Enter your email. We never reveal whether an account exists.
           </p>
           <form className="mt-6 space-y-4" onSubmit={onSubmit} noValidate>
             <Input
@@ -47,12 +49,21 @@ export function ForgotPasswordPage() {
               {...register('email', { required: 'Email is required' })}
             />
             <Button type="submit" className="w-full" loading={submitting}>
-              Send reset link
+              Request reset
             </Button>
           </form>
+          {message ? (
+            <p className="mt-4 rounded-lg bg-ink-50 px-3 py-2 text-sm text-ink-600" role="status">
+              {message}
+            </p>
+          ) : null}
           <p className="mt-4 text-center text-sm text-ink-500">
             <Link to="/login" className="font-medium text-brand-700 hover:underline">
               Back to login
+            </Link>
+            {' · '}
+            <Link to="/reset-password" className="font-medium text-brand-700 hover:underline">
+              Have a token?
             </Link>
           </p>
         </CardBody>

@@ -6,6 +6,9 @@ export const AUDIT_ACTIONS = {
   USER_LOGOUT: 'user.logout',
   BUSINESS_CREATED: 'business.created',
   BUSINESS_UPDATED: 'business.updated',
+  BUSINESS_ARCHIVED: 'business.archived',
+  BUSINESS_RESTORED: 'business.restored',
+  BUSINESS_SWITCHED: 'business.switched',
   CAMPAIGN_CREATED: 'campaign.created',
   CAMPAIGN_UPDATED: 'campaign.updated',
   CAMPAIGN_ACTIVATED: 'campaign.activated',
@@ -13,7 +16,14 @@ export const AUDIT_ACTIONS = {
   LEAD_EXPORTED: 'lead.exported',
   SUBSCRIPTION_CHANGED: 'subscription.changed',
   CREDIT_TRANSACTION: 'credit.transaction',
+  TEAM_INVITED: 'team.invited',
+  TEAM_ROLE_CHANGED: 'team.role_changed',
+  TEAM_MEMBER_SUSPENDED: 'team.member_suspended',
+  TEAM_MEMBER_REMOVED: 'team.member_removed',
   TEAM_MEMBER_CHANGED: 'team.member_changed',
+  PROFILE_UPDATED: 'profile.updated',
+  TENANT_UPDATED: 'tenant.updated',
+  PASSWORD_RESET_REQUESTED: 'password.reset_requested',
 } as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS]

@@ -10,8 +10,16 @@ import { formatPrice, getPlanById } from '@/config/plans'
 
 export function DashboardPage() {
   const { session, activeBusiness, businesses } = useAuth()
-  const campaigns = seedData.campaigns.filter((c) => c.tenantId === session?.tenant.id)
-  const leads = seedData.leads.filter((l) => l.tenantId === session?.tenant.id)
+  const campaigns = seedData.campaigns.filter((c) => {
+    if (c.tenantId !== session?.tenant.id) return false
+    if (activeBusiness) return c.businessId === activeBusiness.id
+    return true
+  })
+  const leads = seedData.leads.filter((l) => {
+    if (l.tenantId !== session?.tenant.id) return false
+    if (activeBusiness) return l.businessId === activeBusiness.id
+    return true
+  })
   const subscription = seedData.subscriptions.find((s) => s.tenantId === session?.tenant.id)
   const plan = subscription ? getPlanById(subscription.planId) : null
   const credits = seedData.creditAccounts.find((c) => c.tenantId === session?.tenant.id)

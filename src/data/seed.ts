@@ -8,7 +8,9 @@ import type {
   Lead,
   LeadScore,
   Notification,
+  OnboardingState,
   Subscription,
+  TeamInvitation,
   Tenant,
   TenantMember,
   User,
@@ -17,10 +19,21 @@ import type {
 const now = new Date().toISOString()
 
 /**
- * Development seed data only.
- * Clearly separated from production — never present as real verified leads.
+ * Development seed / in-memory store.
+ * Clearly separated from production — never present mock leads as real.
+ *
+ * Passwords are NOT stored on user records. Mock auth keeps credentials
+ * in a separate map (auth-provider concern).
  */
 export const seedData = {
+  /** email(lower) -> plaintext mock password (dev only, never logged) */
+  credentials: {
+    'demo@leadx.app': 'password',
+    'other@leadx.app': 'password',
+    'manager@leadx.app': 'password',
+    'sales@leadx.app': 'password',
+  } as Record<string, string>,
+
   users: [
     {
       id: 'user_demo_owner',
@@ -28,7 +41,47 @@ export const seedData = {
       fullName: 'Mohammed Demo',
       avatarUrl: null,
       phone: '+91 98765 43210',
+      timezone: 'Asia/Kolkata',
       isSuperAdmin: true,
+      lastLoginAt: now,
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'user_other_owner',
+      email: 'other@leadx.app',
+      fullName: 'Other Owner',
+      avatarUrl: null,
+      phone: null,
+      timezone: 'Asia/Kolkata',
+      isSuperAdmin: false,
+      lastLoginAt: now,
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'user_demo_manager',
+      email: 'manager@leadx.app',
+      fullName: 'Maya Manager',
+      avatarUrl: null,
+      phone: null,
+      timezone: 'Asia/Kolkata',
+      isSuperAdmin: false,
+      lastLoginAt: now,
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'user_demo_sales',
+      email: 'sales@leadx.app',
+      fullName: 'Sam Sales',
+      avatarUrl: null,
+      phone: null,
+      timezone: 'Asia/Kolkata',
+      isSuperAdmin: false,
       lastLoginAt: now,
       status: 'active',
       createdAt: now,
@@ -39,9 +92,18 @@ export const seedData = {
   tenants: [
     {
       id: 'tenant_demo',
-      name: 'ABC Group',
-      slug: 'abc-group',
+      name: "Mohammed Demo's Workspace",
+      slug: 'mohammed-demo-workspace',
       ownerUserId: 'user_demo_owner',
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'tenant_other',
+      name: "Other Owner's Workspace",
+      slug: 'other-owner-workspace',
+      ownerUserId: 'user_other_owner',
       status: 'active',
       createdAt: now,
       updatedAt: now,
@@ -56,10 +118,97 @@ export const seedData = {
       role: 'OWNER',
       status: 'active',
       invitedBy: null,
+      invitedAt: null,
+      joinedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'member_demo_manager',
+      tenantId: 'tenant_demo',
+      userId: 'user_demo_manager',
+      role: 'MANAGER',
+      status: 'active',
+      invitedBy: 'user_demo_owner',
+      invitedAt: now,
+      joinedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'member_demo_sales',
+      tenantId: 'tenant_demo',
+      userId: 'user_demo_sales',
+      role: 'SALES_EXECUTIVE',
+      status: 'active',
+      invitedBy: 'user_demo_owner',
+      invitedAt: now,
+      joinedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'member_other',
+      tenantId: 'tenant_other',
+      userId: 'user_other_owner',
+      role: 'OWNER',
+      status: 'active',
+      invitedBy: null,
+      invitedAt: null,
+      joinedAt: now,
       createdAt: now,
       updatedAt: now,
     },
   ] as TenantMember[],
+
+  onboardings: [
+    {
+      id: 'onb_demo',
+      userId: 'user_demo_owner',
+      tenantId: 'tenant_demo',
+      completed: true,
+      currentStep: 'complete',
+      leadInterest: 'Buyers',
+      completedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'onb_other',
+      userId: 'user_other_owner',
+      tenantId: 'tenant_other',
+      completed: true,
+      currentStep: 'complete',
+      leadInterest: 'Distributors',
+      completedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'onb_manager',
+      userId: 'user_demo_manager',
+      tenantId: 'tenant_demo',
+      completed: true,
+      currentStep: 'complete',
+      leadInterest: null,
+      completedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'onb_sales',
+      userId: 'user_demo_sales',
+      tenantId: 'tenant_demo',
+      completed: true,
+      currentStep: 'complete',
+      leadInterest: null,
+      completedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ] as OnboardingState[],
+
+  invitations: [] as TeamInvitation[],
 
   businesses: [
     {
@@ -82,6 +231,7 @@ export const seedData = {
       targetMarket: 'Property buyers and investors',
       logoUrl: null,
       status: 'active',
+      archivedAt: null,
       createdAt: now,
       updatedAt: now,
     },
@@ -105,6 +255,7 @@ export const seedData = {
       targetMarket: 'Distributors, stockists, retailers',
       logoUrl: null,
       status: 'active',
+      archivedAt: null,
       createdAt: now,
       updatedAt: now,
     },
@@ -128,6 +279,31 @@ export const seedData = {
       targetMarket: 'Kolkata SMEs',
       logoUrl: null,
       status: 'active',
+      archivedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'biz_other_secret',
+      tenantId: 'tenant_other',
+      name: 'Other Co Private Biz',
+      businessType: 'Services',
+      industry: 'Consulting',
+      description: 'Isolated tenant business — must never leak to demo tenant.',
+      products: [],
+      services: ['Consulting'],
+      website: null,
+      email: null,
+      phone: null,
+      address: null,
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      country: 'India',
+      postalCode: null,
+      targetMarket: null,
+      logoUrl: null,
+      status: 'active',
+      archivedAt: null,
       createdAt: now,
       updatedAt: now,
     },
@@ -285,12 +461,24 @@ export const seedData = {
     {
       id: 'sub_demo',
       tenantId: 'tenant_demo',
-      planId: 'growth',
+      planId: 'enterprise',
       status: 'active',
       currentPeriodStart: now,
       currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString(),
       cancelAtPeriodEnd: false,
       externalSubscriptionId: 'mock_sub_demo',
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'sub_other',
+      tenantId: 'tenant_other',
+      planId: 'starter',
+      status: 'active',
+      currentPeriodStart: now,
+      currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString(),
+      cancelAtPeriodEnd: false,
+      externalSubscriptionId: 'mock_sub_other',
       createdAt: now,
       updatedAt: now,
     },
@@ -329,11 +517,22 @@ export const seedData = {
   ] as Notification[],
 
   auditLogs: [] as AuditLog[],
+
+  /** Opaque reset tokens (token -> { userId, expiresAt }) — never expose secrets */
+  passwordResetTokens: {} as Record<string, { userId: string; expiresAt: string }>,
 }
 
 export type SeedData = typeof seedData
 
-/** Helper for demos that need a typed session shape */
 export function getDemoSessionHint(): Pick<AuthSession, 'accessToken'> {
   return { accessToken: 'mock_token_user_demo_owner' }
+}
+
+export function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60)
 }

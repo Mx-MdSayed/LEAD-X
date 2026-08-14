@@ -15,6 +15,8 @@ export interface SubscriptionPlanConfig {
   currency: 'INR'
   trialPrice: number | null
   activeCampaignLimit: number
+  /** Active (non-archived) businesses allowed. null = unlimited / custom. */
+  activeBusinessLimit: number | null
   monthlyCreditLimit: number | null
   teamMemberLimit: number
   features: string[]
@@ -33,9 +35,11 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
     currency: DEFAULT_CURRENCY,
     trialPrice: 99,
     activeCampaignLimit: 1,
+    activeBusinessLimit: 1,
     monthlyCreditLimit: null,
     teamMemberLimit: 1,
     features: [
+      '1 active business',
       '1 active campaign',
       'Lead discovery pipeline',
       'Verification & scoring foundation',
@@ -52,9 +56,11 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
     currency: DEFAULT_CURRENCY,
     trialPrice: null,
     activeCampaignLimit: 2,
+    activeBusinessLimit: 1,
     monthlyCreditLimit: null,
     teamMemberLimit: 2,
     features: [
+      '1 active business',
       '2 active campaigns',
       'Daily lead feed',
       'Lead quality scoring',
@@ -70,9 +76,11 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
     currency: DEFAULT_CURRENCY,
     trialPrice: null,
     activeCampaignLimit: 5,
+    activeBusinessLimit: 2,
     monthlyCreditLimit: null,
     teamMemberLimit: 5,
     features: [
+      '2 active businesses',
       '5 active campaigns',
       'AI targeting assistance',
       'Advanced filters & tags',
@@ -88,9 +96,11 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
     currency: DEFAULT_CURRENCY,
     trialPrice: null,
     activeCampaignLimit: 10,
+    activeBusinessLimit: 5,
     monthlyCreditLimit: null,
     teamMemberLimit: 15,
     features: [
+      '5 active businesses',
       '10 active campaigns',
       'Priority verification queue',
       'Analytics dashboard',
@@ -106,9 +116,11 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
     currency: DEFAULT_CURRENCY,
     trialPrice: null,
     activeCampaignLimit: 25,
+    activeBusinessLimit: null,
     monthlyCreditLimit: null,
     teamMemberLimit: 100,
     features: [
+      'Custom business limits',
       '25+ campaigns (configurable)',
       'Custom credit limits',
       'Dedicated support',

@@ -1,6 +1,5 @@
 import { env } from '@/config/env'
-import type { AuthProvider } from '@/services/auth/types'
-import { MockAuthProvider } from '@/services/auth/mock'
+import { authService } from '@/services/auth/authService'
 import type { AIProvider } from '@/services/ai/types'
 import { MockAIProvider } from '@/services/ai/mock'
 import type { LeadDataProvider } from '@/services/leads/types'
@@ -12,20 +11,15 @@ import { MockNotificationService } from '@/services/notifications/mock'
 import { MockAuditLogService } from '@/services/audit/mock'
 import type { PaymentProvider } from '@/services/payments/types'
 import { MockPaymentProvider } from '@/services/payments/mock'
-
-function createAuthProvider(): AuthProvider {
-  switch (env.authProvider) {
-    case 'mock':
-    default:
-      return new MockAuthProvider()
-  }
-}
+import { tenantService } from '@/services/tenant/tenantService'
+import { businessService } from '@/services/business/businessService'
+import { teamService } from '@/services/team/teamService'
+import { permissionService } from '@/services/permissions/permissionService'
+import { subscriptionLimitService } from '@/services/limits/subscriptionLimitService'
 
 function createAIProvider(): AIProvider {
   switch (env.aiProvider) {
     case 'openai':
-      // Production adapter will be added in a later prompt.
-      return new MockAIProvider()
     case 'mock':
     default:
       return new MockAIProvider()
@@ -35,7 +29,6 @@ function createAIProvider(): AIProvider {
 function createLeadProvider(): LeadDataProvider {
   switch (env.leadProvider) {
     case 'real-provider':
-      return new MockLeadDataProvider()
     case 'mock':
     default:
       return new MockLeadDataProvider()
@@ -46,7 +39,6 @@ function createPaymentProvider(): PaymentProvider {
   switch (env.paymentProvider) {
     case 'stripe':
     case 'razorpay':
-      return new MockPaymentProvider()
     case 'mock':
     default:
       return new MockPaymentProvider()
@@ -54,7 +46,12 @@ function createPaymentProvider(): PaymentProvider {
 }
 
 export const services = {
-  auth: createAuthProvider(),
+  auth: authService,
+  tenant: tenantService,
+  businesses: businessService,
+  team: teamService,
+  permissions: permissionService,
+  limits: subscriptionLimitService,
   ai: createAIProvider(),
   leads: createLeadProvider(),
   verification: new MockVerificationProvider(),
@@ -66,3 +63,12 @@ export const services = {
 }
 
 export type Services = typeof services
+
+export {
+  authService,
+  tenantService,
+  businessService,
+  teamService,
+  permissionService,
+  subscriptionLimitService,
+}

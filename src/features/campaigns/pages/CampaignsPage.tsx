@@ -30,7 +30,7 @@ export function CampaignsPage() {
       />
       {campaigns.length === 0 ? (
         <EmptyState
-          title="No campaigns yet"
+          title="Create your first lead campaign."
           description="Describe a lead requirement in natural language to create your first campaign."
           action={
             <Link to="/app/campaigns/new">
