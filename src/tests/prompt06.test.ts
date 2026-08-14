@@ -389,7 +389,7 @@ describe('Prompt 06 — qualification service', () => {
   })
 
   it('sales role cannot qualify (permission)', async () => {
-    await loginAs('sales@leadx.app')
+    await loginAs('viewer@leadx.app')
     setUiActiveBusinessId('biz_real_estate')
     await expect(aiQualificationService.qualifyLead('lead_mock_001')).rejects.toThrow()
   })

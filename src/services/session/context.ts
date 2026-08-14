@@ -125,19 +125,18 @@ export function requireTenantBusiness(
     throw new AppError('Business is archived', { code: 'business_archived', status: 400 })
   }
   if (ctx.role !== 'OWNER' && ctx.role !== 'ADMIN' && !ctx.user.isSuperAdmin) {
-    const memberships = (seedData.businessMembers ?? []).filter(
-      (m) =>
-        m.tenantId === ctx.tenant.id &&
-        m.userId === ctx.user.id &&
-        m.status === 'active',
-    )
     const settings = seedData.workspaceSettings?.find((s) => s.tenantId === ctx.tenant.id)
     const enforce = settings?.enforceBusinessScope === true
-    if (memberships.length > 0 && !memberships.some((m) => m.businessId === businessId)) {
-      throw new AppError('Business not found', { code: 'not_found', status: 404 })
-    }
-    if (memberships.length === 0 && enforce) {
-      throw new AppError('Business not found', { code: 'not_found', status: 404 })
+    if (enforce) {
+      const memberships = (seedData.businessMembers ?? []).filter(
+        (m) =>
+          m.tenantId === ctx.tenant.id &&
+          m.userId === ctx.user.id &&
+          m.status === 'active',
+      )
+      if (!memberships.some((m) => m.businessId === businessId)) {
+        throw new AppError('Business not found', { code: 'not_found', status: 404 })
+      }
     }
   }
   return business

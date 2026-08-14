@@ -19,7 +19,8 @@ export const tenantAccessService = {
   canAccessTenant(tenantId: string, ctx?: RequestContext): boolean {
     try {
       const c = ctx ?? requireAuthContext()
-      if (c.user.isSuperAdmin) return true
+      // Platform APIs use isSuperAdmin separately — customer access never trusts
+      // client tenantId and never grants cross-tenant via session alone.
       return c.tenant.id === tenantId && c.membership.status === 'active'
     } catch {
       return false
@@ -28,7 +29,6 @@ export const tenantAccessService = {
 
   requireTenant(tenantId: string, ctx?: RequestContext): void {
     const c = ctx ?? requireAuthContext()
-    if (c.user.isSuperAdmin) return
     if (c.tenant.id !== tenantId || c.membership.status !== 'active') {
       notFound('Tenant')
     }

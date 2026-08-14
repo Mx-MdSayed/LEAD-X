@@ -161,7 +161,7 @@ export const teamService = {
       invitation,
       acceptToken: rawToken,
       message:
-        'Invitation created. In production the accept link is emailed; raw token is returned only in development.',
+        'Invitation created. No email was sent in development; in production the accept link is emailed. Raw token is returned only in development.',
     }
   },
 

@@ -91,17 +91,18 @@ export const permissionService = {
         return true
       }
 
+      const settings = getWorkspaceSettingsSync(session.tenant.id)
+      if (!settings.enforceBusinessScope) {
+        return true
+      }
+
       const memberships = (seedData.businessMembers ?? []).filter(
         (m) =>
           m.tenantId === session.tenant.id &&
           m.userId === session.user.id &&
           m.status === 'active',
       )
-      const settings = getWorkspaceSettingsSync(session.tenant.id)
-      if (memberships.length === 0) {
-        // Enforce scope when configured; otherwise legacy allow-all within tenant
-        return !settings.enforceBusinessScope
-      }
+      if (memberships.length === 0) return false
       return memberships.some((m) => m.businessId === businessId)
     } catch {
       return false

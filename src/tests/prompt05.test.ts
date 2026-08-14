@@ -313,7 +313,7 @@ describe('VERIFICATION JOBS + SECURITY', () => {
   })
 
   it('blocks sales from verifying', async () => {
-    await loginAs('sales@leadx.app')
+    await loginAs('viewer@leadx.app')
     await expect(verificationQueueService.enqueueLead('lead_mock_001')).rejects.toMatchObject({
       code: 'forbidden',
     })

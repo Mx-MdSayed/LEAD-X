@@ -135,7 +135,6 @@ const MEMBER_PERMS: Permission[] = [
   'tenant.view',
   'business.view',
   'campaign.view',
-  'campaign.create',
   'campaign.update',
   'lead.view',
   'lead.create',
