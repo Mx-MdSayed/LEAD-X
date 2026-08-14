@@ -29,6 +29,11 @@ import { deliveryPolicyService } from '@/services/verification/deliveryPolicySer
 import { dataQualityReportService } from '@/services/verification/dataQualityReportService'
 import { aiQualificationService } from '@/services/ai/aiQualificationService'
 import { qualificationCreditService } from '@/services/ai/qualificationCreditService'
+import { aiProviderRegistry } from '@/services/ai/aiProviderRegistry'
+import { qualificationRuleEngine } from '@/services/ai/qualificationRuleEngine'
+import { qualificationPolicyService } from '@/services/ai/qualificationPolicyService'
+import { aiUsageService } from '@/services/ai/aiUsageService'
+import { recommendedLeadsService } from '@/services/ai/recommendedLeadsService'
 import { leadScoringService } from '@/services/scoring/leadScoringService'
 import { campaignSchedulerService } from '@/services/scheduler/campaignSchedulerService'
 import { schedulerLockService } from '@/services/scheduler/schedulerLock'
@@ -133,6 +138,11 @@ export const services = {
   dataQuality: dataQualityReportService,
   qualification: aiQualificationService,
   qualificationCredits: qualificationCreditService,
+  aiProviders: aiProviderRegistry,
+  qualificationRules: qualificationRuleEngine,
+  qualificationPolicies: qualificationPolicyService,
+  aiUsage: aiUsageService,
+  recommendedLeads: recommendedLeadsService,
   scoring: leadScoringService,
   scheduler: campaignSchedulerService,
   schedulerLock: schedulerLockService,

@@ -170,6 +170,10 @@ export interface Lead extends Timestamps {
   verificationExpiresAt?: ISODateString | null
   freshnessStatus?: import('./verificationTrust').DataFreshnessStatus | null
   duplicateRisk?: import('./verificationTrust').DuplicateRiskLevel | null
+  /** Prompt 12 — campaign-fit priority / segment (not Trust) */
+  priority?: import('./qualificationEngine').LeadPriority | null
+  leadSegment?: import('./qualificationEngine').LeadSegment | null
+  qualificationLifecycle?: import('./qualificationEngine').AiQualificationLifecycle | null
   deliveryStatus: import('./delivery').LeadDeliveryStatus
   deliveredAt: ISODateString | null
   isSaved: boolean
@@ -250,6 +254,11 @@ export interface LeadListFilters {
   qualityClassification?: import('./qualification').QualityClassification | null
   qualityMin?: number | null
   qualityMax?: number | null
+  trustMin?: number | null
+  trustMax?: number | null
+  intentMin?: number | null
+  confidenceMin?: number | null
+  priority?: import('./qualificationEngine').LeadPriority | null
   relevanceMin?: number | null
   source?: string | null
   search?: string | null
@@ -264,6 +273,7 @@ export interface LeadListFilters {
     | 'verified'
     | 'qualified'
     | 'high_quality'
+    | 'recommended'
     | 'saved'
     | 'viewed'
     | null
@@ -274,6 +284,10 @@ export interface LeadListFilters {
     | 'quality_asc'
     | 'relevance_desc'
     | 'verification_desc'
+    | 'trust_desc'
+    | 'intent_desc'
+    | 'confidence_desc'
+    | 'recently_verified'
     | null
 }
 

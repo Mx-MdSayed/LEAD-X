@@ -315,6 +315,14 @@ export const campaignService = {
       targetingChanged,
     })
     recordActivity(campaign, ctx.user.id, 'updated', 'Campaign details updated')
+    if (targetingChanged) {
+      try {
+        const { aiQualificationService } = await import('@/services/ai/aiQualificationService')
+        await aiQualificationService.markStaleForCampaign(campaign.id)
+      } catch {
+        /* non-fatal */
+      }
+    }
     return campaign
   },
 

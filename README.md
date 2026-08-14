@@ -423,9 +423,32 @@ Implemented on top of Prompt 10 (extends Prompt 05 verification — does not reb
 ### Intentionally deferred (Prompt 12+)
 
 - Live paid email/phone reachability providers with server secrets
-- AI qualification gate UX refinements consuming verification status
 - Full DNS/HTTPS live probes from production workers
+- AI qualification gate UX refinements consuming verification status
 - Admin CRUD UI for verification policy templates
+
+---
+
+## Prompt 12 — AI Lead Qualification + Intelligent Lead Scoring Engine
+
+Implemented on top of Prompt 11 (extends Prompt 06 — does not rebuild):
+
+- Campaign-specific AI qualification (`lead_qualifications`) with lifecycle statuses
+- Trust Score remains separate from Lead Quality / Intent / Confidence / Risk
+- Configurable factor weights + `qualification_policies` + `qualificationRuleEngine` (AI cannot override hard rules)
+- `aiProviderRegistry` (LLM/CLASSIFICATION) + structured JSON validation + hallucination/safety checks
+- Credits via Prompt 08 `creditService`; `ai_usage_records` + tenant usage on Billing
+- Batch async jobs (`ai_qualification_jobs`), requalification, stale on targeting change, quality history
+- Priority + segments + Recommended Leads inbox; delivery gate considers qualification policy
+- Owner `/admin/ai` analytics (no customer lead payloads); schema `docs/schema-prompt12.sql`
+- Tests: `src/tests/prompt12.test.ts`
+
+### Intentionally deferred (Prompt 13+)
+
+- Live OpenAI/Anthropic keys in production workers
+- Embedding-based semantic match providers
+- Full campaign AI dashboard charts
+- Customer-facing strictness settings UI beyond service/API
 
 ---
 

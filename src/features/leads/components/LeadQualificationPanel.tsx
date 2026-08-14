@@ -102,6 +102,37 @@ export function LeadQualificationPanel({
           </p>
         </div>
         <div>
+          <p className="text-ink-500">Trust Score</p>
+          <p className="font-semibold">
+            {lead.trustScore != null
+              ? `${lead.trustScore}/100`
+              : result?.trustScoreSnapshot != null
+                ? `${result.trustScoreSnapshot}/100`
+                : '—'}
+          </p>
+          <p className="text-[11px] text-ink-400">Separate from quality</p>
+        </div>
+        <div>
+          <p className="text-ink-500">Intent</p>
+          <p className="font-semibold">
+            {result?.intentScore != null ? `${result.intentScore}/100` : 'N/A'}
+          </p>
+        </div>
+        <div>
+          <p className="text-ink-500">Confidence</p>
+          <p className="font-semibold">
+            {result?.confidence != null ? `${result.confidence}/100` : 'N/A'}
+          </p>
+        </div>
+        <div>
+          <p className="text-ink-500">Priority</p>
+          <p className="font-semibold">{result?.priority ?? lead.priority ?? '—'}</p>
+        </div>
+        <div>
+          <p className="text-ink-500">AI class</p>
+          <p className="font-semibold">{result?.aiClassification ?? '—'}</p>
+        </div>
+        <div>
           <p className="text-ink-500">Classification</p>
           <p className="font-semibold capitalize">
             {classificationLabel(result?.qualityClassification ?? lead.qualityClassification)}
@@ -120,12 +151,6 @@ export function LeadQualificationPanel({
           <p className="text-ink-500">Relevance</p>
           <p className="font-semibold">
             {result?.relevanceScore != null ? `${result.relevanceScore}/100` : 'N/A'}
-          </p>
-        </div>
-        <div>
-          <p className="text-ink-500">Intent</p>
-          <p className="font-semibold">
-            {result?.intentScore != null ? `${result.intentScore}/100` : 'N/A'}
           </p>
         </div>
       </div>
@@ -198,6 +223,17 @@ export function LeadQualificationPanel({
                 <span>{breakdown.total != null ? `${breakdown.total}/100` : '—'}</span>
               </li>
             </ul>
+            {result?.componentBreakdown ? (
+              <ul className="mt-4 grid gap-1 border-t border-ink-100 pt-3 text-xs text-ink-600 sm:grid-cols-2">
+                <li>Relevance: {result.componentBreakdown.relevance ?? '—'}</li>
+                <li>Business fit: {result.componentBreakdown.businessFit ?? '—'}</li>
+                <li>Location fit: {result.componentBreakdown.locationFit ?? '—'}</li>
+                <li>Verification: {result.componentBreakdown.verification ?? '—'}</li>
+                <li>Data completeness: {result.componentBreakdown.dataCompleteness ?? '—'}</li>
+                <li>Intent signals: {result.componentBreakdown.intentSignals ?? '—'}</li>
+                <li>Risk: {result.componentBreakdown.risk ?? '—'}</li>
+              </ul>
+            ) : null}
           </CardBody>
         </Card>
       ) : null}

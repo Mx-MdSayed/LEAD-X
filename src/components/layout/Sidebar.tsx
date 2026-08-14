@@ -16,6 +16,7 @@ import {
   Settings,
   Shield,
   ShieldCheck,
+  Sparkles,
   Target,
   UserPlus,
   Users,
@@ -46,6 +47,7 @@ const ICONS: Record<string, LucideIcon> = {
   IndianRupee,
   Activity,
   Radar,
+  Sparkles,
 }
 
 export function SidebarNav({
