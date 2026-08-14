@@ -19,7 +19,11 @@ export interface Subscription extends Timestamps {
   planId: PlanId
   status: SubscriptionStatus
   billingInterval: BillingInterval
+  currency?: string
+  amount?: number
+  startDate?: ISODateString | null
   provider: string
+  paymentProvider?: string
   providerCustomerId: string | null
   providerSubscriptionId: string | null
   currentPeriodStart: ISODateString
@@ -28,6 +32,9 @@ export interface Subscription extends Timestamps {
   trialEnd: ISODateString | null
   cancelAtPeriodEnd: boolean
   cancelledAt: ISODateString | null
+  /** Snapshot of plan price/limits at activation — do not rewrite on catalog price change */
+  planSnapshot?: Record<string, unknown> | null
+  pendingPlanId?: PlanId | null
   /** @deprecated prefer providerSubscriptionId */
   externalSubscriptionId: string | null
 }
@@ -85,6 +92,7 @@ export interface CreditTransaction {
 }
 
 export const PAYMENT_STATUSES = {
+  CREATED: 'created',
   PENDING: 'pending',
   SUCCESS: 'success',
   FAILED: 'failed',
@@ -93,6 +101,17 @@ export const PAYMENT_STATUSES = {
 } as const
 
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[keyof typeof PAYMENT_STATUSES]
+
+export const PAYMENT_TYPES = {
+  SUBSCRIPTION: 'subscription',
+  UPGRADE: 'upgrade',
+  DOWNGRADE: 'downgrade',
+  RENEWAL: 'renewal',
+  MANUAL_ADJUSTMENT: 'manual_adjustment',
+  REFUND: 'refund',
+} as const
+
+export type PaymentType = (typeof PAYMENT_TYPES)[keyof typeof PAYMENT_TYPES]
 
 export interface Payment {
   id: UUID
@@ -103,8 +122,10 @@ export interface Payment {
   status: PaymentStatus
   provider: string
   providerPaymentId: string | null
+  providerOrderId?: string | null
   invoiceId: UUID | null
   planId: PlanId | null
+  paymentType?: PaymentType
   paidAt: ISODateString | null
   failureReason: string | null
   createdAt: ISODateString
@@ -113,6 +134,7 @@ export interface Payment {
 
 export const INVOICE_STATUSES = {
   DRAFT: 'draft',
+  OPEN: 'open',
   ISSUED: 'issued',
   PAID: 'paid',
   FAILED: 'failed',
@@ -127,15 +149,23 @@ export interface Invoice {
   tenantId: UUID
   subscriptionId: UUID | null
   invoiceNumber: string
+  providerInvoiceId?: string | null
   amount: number
   currency: string
   status: InvoiceStatus
   planId: PlanId | null
   billingPeriodStart: ISODateString
   billingPeriodEnd: ISODateString
+  issueDate?: ISODateString
   issuedAt: ISODateString
-  paidAt: ISODateString | null
+  dueDate?: ISODateString | null
   dueAt: ISODateString | null
+  paidAt: ISODateString | null
+  invoiceUrl?: string | null
+  subtotal?: number
+  taxAmount?: number
+  discountAmount?: number
+  totalAmount?: number
   createdAt: ISODateString
 }
 
@@ -193,14 +223,24 @@ export type UsageFeature =
   | 'verifications'
   | 'ai_qualifications'
   | 'exports'
+  | 'manual_runs'
+  | 'campaigns_created'
+  | 'businesses_created'
+  | 'team_members'
 
 export interface UsageRecord {
   id: UUID
   tenantId: UUID
   periodId: UUID
+  subscriptionId?: UUID | null
   feature: UsageFeature
+  metric?: UsageFeature
   quantity: number
   creditsUsed: number
+  source?: string | null
+  referenceId?: string | null
+  periodStart?: ISODateString
+  periodEnd?: ISODateString
   createdAt: ISODateString
 }
 
@@ -215,16 +255,109 @@ export interface PlanVersion {
   createdAt: ISODateString
 }
 
+export const DISCOUNT_TYPES = {
+  PERCENTAGE: 'percentage',
+  FIXED: 'fixed',
+} as const
+
+export type DiscountType = (typeof DISCOUNT_TYPES)[keyof typeof DISCOUNT_TYPES]
+
+/** Future-ready discount codes — V1 may keep disabled */
+export interface DiscountCode {
+  id: UUID
+  code: string
+  type: DiscountType
+  value: number
+  maxUses: number | null
+  usedCount: number
+  validFrom: ISODateString | null
+  validUntil: ISODateString | null
+  active: boolean
+  createdAt: ISODateString
+  updatedAt: ISODateString
+}
+
+export interface TrialHistoryRecord {
+  id: UUID
+  tenantId: UUID
+  userId: UUID | null
+  startedAt: ISODateString
+  endedAt: ISODateString | null
+  converted: boolean
+  paymentFingerprint: string | null
+  createdAt: ISODateString
+}
+
 export interface PlatformBillingMetrics {
   mrr: number
+  /** Estimated ARR = MRR × 12 */
+  estimatedArr: number
   activeSubscribers: number
   trialUsers: number
   paidUsers: number
   cancelledUsers: number
+  churnedUsers: number
+  pastDueUsers: number
   failedPayments: number
   monthlyRevenue: number
+  totalRevenue: number
   refunds: number
   totalCustomers: number
   newSubscriptionsThisPeriod: number
   cancellationsThisPeriod: number
+  upgradesThisPeriod: number
+  downgradesThisPeriod: number
+  renewalsThisPeriod: number
+  trialConversionRate: number | null
+  churnRate: number | null
+  revenueByPlan: Array<{
+    planId: PlanId
+    code: string
+    name: string
+    subscribers: number
+    revenue: number
+    isTrial: boolean
+  }>
+}
+
+export type ReconciliationFlag =
+  | 'PAYMENT_WITHOUT_SUBSCRIPTION'
+  | 'SUBSCRIPTION_WITHOUT_PAYMENT'
+  | 'WEBHOOK_PROCESSING_ERROR'
+
+export interface ReconciliationIssue {
+  flag: ReconciliationFlag
+  entityId: string
+  tenantId: string | null
+  message: string
+  createdAt: ISODateString
+}
+
+export interface OwnerCustomerBillingRow {
+  tenantId: string
+  customerName: string
+  email: string
+  businessCount: number
+  campaignCount: number
+  planId: PlanId | null
+  planName: string | null
+  status: SubscriptionStatus | null
+  subscriptionStart: string | null
+  renewalDate: string | null
+  usageSummary: string
+  mrr: number
+  lastPaymentAt: string | null
+}
+
+export interface UsageDashboardSummary {
+  periodStart: string
+  periodEnd: string
+  metrics: Array<{
+    metric: UsageFeature
+    label: string
+    used: number
+    limit: number | null
+    remaining: number | null
+    unlimited: boolean
+  }>
 }

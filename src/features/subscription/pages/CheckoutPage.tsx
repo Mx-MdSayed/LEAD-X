@@ -2,16 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Button, Card, CardBody, useToast } from '@/components/ui'
-import { formatPrice, getPlanById, type PlanId } from '@/config/plans'
+import { formatPrice, getPlanById, isPlanId } from '@/config/plans'
 import { useAuth } from '@/hooks/useAuth'
 import { services } from '@/services'
 import { toUserSafeError } from '@/lib/errors'
-
-const PLAN_IDS: PlanId[] = ['trial', 'starter', 'growth', 'professional', 'enterprise']
-
-function isPlanId(value: string | undefined): value is PlanId {
-  return Boolean(value && PLAN_IDS.includes(value as PlanId))
-}
 
 export function CheckoutPage() {
   const { planId } = useParams()

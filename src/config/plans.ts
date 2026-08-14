@@ -1,10 +1,16 @@
 /**
- * Centralized subscription plan configuration.
- * Admin may override via plan catalog / DB later.
- * Do NOT hard-code prices or limits throughout the application.
+ * Centralized subscription plan configuration (Prompt 08 + Prompt 14).
+ * Do NOT hard-code prices or limits throughout React components.
+ * Owner may override via planCatalog / DB later.
+ *
+ * Plan codes: TRIAL | STARTER | PRO | BUSINESS | ENTERPRISE
+ * Legacy aliases: growth → pro, professional → business
  */
 
-export type PlanId = 'trial' | 'starter' | 'growth' | 'professional' | 'enterprise'
+export type PlanId = 'trial' | 'starter' | 'pro' | 'business' | 'enterprise'
+
+/** Historical IDs retained for migration of existing seed/subscriptions */
+export type LegacyPlanId = 'growth' | 'professional'
 
 export type PlanStatus = 'active' | 'inactive' | 'hidden'
 
@@ -22,6 +28,14 @@ export type PlanFeatureKey =
   | 'api_access'
   | 'advanced_analytics'
   | 'priority_support'
+  | 'daily_automation'
+  | 'advanced_verification'
+  | 'ai_qualification'
+  | 'csv_import'
+  | 'bulk_verification'
+  | 'bulk_qualification'
+  | 'email_reports'
+  | 'custom_policies'
 
 export interface PlanLimitDefinition {
   feature: PlanFeatureKey
@@ -32,7 +46,7 @@ export interface PlanLimitDefinition {
 
 export interface SubscriptionPlanConfig {
   id: PlanId
-  code: string
+  code: 'TRIAL' | 'STARTER' | 'PRO' | 'BUSINESS' | 'ENTERPRISE' | string
   name: string
   description: string
   monthlyPrice: number
@@ -40,7 +54,8 @@ export interface SubscriptionPlanConfig {
   billingInterval: BillingInterval
   trialDays: number
   trialPrice: number | null
-  /** Convenience mirrors of plan_limits for common checks */
+  trialDurationDays: number
+  active: boolean
   activeCampaignLimit: number | null
   activeBusinessLimit: number | null
   monthlyCreditLimit: number | null
@@ -50,31 +65,41 @@ export interface SubscriptionPlanConfig {
   verificationLimit: number | null
   exportLimit: number | null
   teamMemberLimit: number | null
-  /** Manual Run Now allowance per billing period (null = unlimited / not separately capped) */
   manualRunsLimit: number | null
   limits: PlanLimitDefinition[]
   featureFlags: Partial<Record<PlanFeatureKey, boolean>>
   features: string[]
   status: PlanStatus
   isIntroductory?: boolean
+  /** Future CUSTOM enterprise pricing marker */
+  customPricing?: boolean
   sortOrder: number
-  /** Credits allocated each billing period */
   periodCreditAllocation: number
 }
 
 export const DEFAULT_CURRENCY = 'INR' as const
 
+const baseFlags = {
+  daily_automation: true,
+  advanced_verification: true,
+  ai_qualification: true,
+  csv_import: true,
+  exports: true,
+} as const
+
 export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
   trial: {
     id: 'trial',
-    code: 'TRIAL_99',
+    code: 'TRIAL',
     name: 'Trial',
-    description: '30-day trial to evaluate LeadX before choosing a monthly plan.',
+    description: '₹99 / 1 month trial to evaluate LeadX before choosing a monthly plan.',
     monthlyPrice: 99,
     currency: DEFAULT_CURRENCY,
     billingInterval: 'monthly',
     trialDays: 30,
+    trialDurationDays: 30,
     trialPrice: 99,
+    active: true,
     activeCampaignLimit: 1,
     activeBusinessLimit: 1,
     monthlyCreditLimit: 50,
@@ -97,10 +122,14 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
       { feature: 'team_users', limitValue: 1, unlimited: false },
     ],
     featureFlags: {
-      api_access: false,
-      advanced_analytics: false,
+      ...baseFlags,
+      bulk_verification: false,
+      bulk_qualification: false,
+      email_reports: true,
       priority_support: false,
-      exports: true,
+      advanced_analytics: false,
+      api_access: false,
+      custom_policies: false,
     },
     features: [
       'Up to 5 leads/day (not guaranteed)',
@@ -122,7 +151,9 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
     currency: DEFAULT_CURRENCY,
     billingInterval: 'monthly',
     trialDays: 0,
+    trialDurationDays: 0,
     trialPrice: null,
+    active: true,
     activeCampaignLimit: 3,
     activeBusinessLimit: 1,
     monthlyCreditLimit: 250,
@@ -145,31 +176,37 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
       { feature: 'team_users', limitValue: 2, unlimited: false },
     ],
     featureFlags: {
-      api_access: false,
-      advanced_analytics: false,
+      ...baseFlags,
+      bulk_verification: false,
+      bulk_qualification: false,
+      email_reports: true,
       priority_support: false,
-      exports: true,
+      advanced_analytics: false,
+      api_access: false,
+      custom_policies: false,
     },
     features: [
       'Up to 10 leads/day (not guaranteed)',
       'Up to 250 leads/month',
       '1 business · 3 campaigns',
       'Verification & AI qualification (limited)',
-      'CSV export',
+      'CSV export · daily automation',
     ],
     status: 'active',
     sortOrder: 1,
   },
-  growth: {
-    id: 'growth',
-    code: 'GROWTH',
-    name: 'Growth',
+  pro: {
+    id: 'pro',
+    code: 'PRO',
+    name: 'Pro',
     description: 'For growing teams running multiple campaigns.',
     monthlyPrice: 1499,
     currency: DEFAULT_CURRENCY,
     billingInterval: 'monthly',
     trialDays: 0,
+    trialDurationDays: 0,
     trialPrice: null,
+    active: true,
     activeCampaignLimit: 10,
     activeBusinessLimit: 3,
     monthlyCreditLimit: 750,
@@ -192,31 +229,37 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
       { feature: 'team_users', limitValue: 5, unlimited: false },
     ],
     featureFlags: {
-      api_access: false,
-      advanced_analytics: true,
+      ...baseFlags,
+      bulk_verification: true,
+      bulk_qualification: true,
+      email_reports: true,
       priority_support: false,
-      exports: true,
+      advanced_analytics: true,
+      api_access: false,
+      custom_policies: false,
     },
     features: [
       'Up to 30 leads/day (not guaranteed)',
       'Up to 750 leads/month',
       '3 businesses · 10 campaigns',
-      'Higher verification & AI limits',
-      'Team collaboration',
+      'Bulk verification & AI qualification',
+      'Advanced analytics · team collaboration',
     ],
     status: 'active',
     sortOrder: 2,
   },
-  professional: {
-    id: 'professional',
-    code: 'PRO',
-    name: 'Pro',
+  business: {
+    id: 'business',
+    code: 'BUSINESS',
+    name: 'Business',
     description: 'For established sales ops with higher volume needs.',
     monthlyPrice: 2999,
     currency: DEFAULT_CURRENCY,
     billingInterval: 'monthly',
     trialDays: 0,
+    trialDurationDays: 0,
     trialPrice: null,
+    active: true,
     activeCampaignLimit: 25,
     activeBusinessLimit: 10,
     monthlyCreditLimit: 2000,
@@ -239,17 +282,21 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
       { feature: 'team_users', limitValue: 15, unlimited: false },
     ],
     featureFlags: {
-      api_access: true,
-      advanced_analytics: true,
+      ...baseFlags,
+      bulk_verification: true,
+      bulk_qualification: true,
+      email_reports: true,
       priority_support: false,
-      exports: true,
+      advanced_analytics: true,
+      api_access: true,
+      custom_policies: true,
     },
     features: [
       'Up to 75 leads/day (not guaranteed)',
       'Up to 2,000 leads/month',
       '10 businesses · 25 campaigns',
+      'API access · custom policies',
       'Higher AI & verification limits',
-      'API access foundation',
     ],
     status: 'active',
     sortOrder: 3,
@@ -258,64 +305,91 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
     id: 'enterprise',
     code: 'ENTERPRISE',
     name: 'Enterprise',
-    description: 'Configurable high limits with advanced controls.',
+    description: 'High configurable limits with priority support. Not unlimited by default.',
     monthlyPrice: 9999,
     currency: DEFAULT_CURRENCY,
     billingInterval: 'monthly',
     trialDays: 0,
+    trialDurationDays: 0,
     trialPrice: null,
-    activeCampaignLimit: null,
-    activeBusinessLimit: null,
-    monthlyCreditLimit: null,
-    monthlyLeadLimit: null,
-    dailyLeadLimit: null,
-    aiQualificationLimit: null,
-    verificationLimit: null,
-    exportLimit: null,
-    teamMemberLimit: null,
-    manualRunsLimit: null,
+    active: true,
+    activeCampaignLimit: 100,
+    activeBusinessLimit: 50,
+    monthlyCreditLimit: 10000,
+    monthlyLeadLimit: 10000,
+    dailyLeadLimit: 200,
+    aiQualificationLimit: 5000,
+    verificationLimit: 5000,
+    exportLimit: 5000,
+    teamMemberLimit: 50,
+    manualRunsLimit: 200,
     periodCreditAllocation: 10000,
     limits: [
-      { feature: 'businesses', limitValue: null, unlimited: true },
-      { feature: 'campaigns', limitValue: null, unlimited: true },
-      { feature: 'daily_leads', limitValue: null, unlimited: true },
-      { feature: 'monthly_leads', limitValue: null, unlimited: true },
-      { feature: 'ai_qualifications', limitValue: null, unlimited: true },
-      { feature: 'verifications', limitValue: null, unlimited: true },
-      { feature: 'exports', limitValue: null, unlimited: true },
-      { feature: 'team_users', limitValue: null, unlimited: true },
+      { feature: 'businesses', limitValue: 50, unlimited: false },
+      { feature: 'campaigns', limitValue: 100, unlimited: false },
+      { feature: 'daily_leads', limitValue: 200, unlimited: false },
+      { feature: 'monthly_leads', limitValue: 10000, unlimited: false },
+      { feature: 'ai_qualifications', limitValue: 5000, unlimited: false },
+      { feature: 'verifications', limitValue: 5000, unlimited: false },
+      { feature: 'exports', limitValue: 5000, unlimited: false },
+      { feature: 'team_users', limitValue: 50, unlimited: false },
     ],
     featureFlags: {
-      api_access: true,
-      advanced_analytics: true,
+      ...baseFlags,
+      bulk_verification: true,
+      bulk_qualification: true,
+      email_reports: true,
       priority_support: true,
-      exports: true,
+      advanced_analytics: true,
+      api_access: true,
+      custom_policies: true,
     },
     features: [
-      'Configurable high lead limits (not guaranteed counts)',
-      'Unlimited businesses & campaigns (configurable)',
-      'High AI & verification capacity',
-      'Advanced export & analytics',
-      'Priority support',
+      'High configurable lead limits (not guaranteed counts)',
+      'Up to 50 businesses · 100 campaigns (owner-configurable)',
+      'Priority support · custom onboarding ready',
+      'API access · custom policies',
+      'Future CUSTOM pricing supported',
     ],
     status: 'active',
+    customPricing: true,
     sortOrder: 4,
   },
 }
 
-/** Mutable runtime catalog — admin can update without code deploys in future */
+/** Mutable runtime catalog — admin can update without rewriting historical invoices */
 export const planCatalog: Record<PlanId, SubscriptionPlanConfig> = structuredClone(
   SUBSCRIPTION_PLANS,
 )
 
+export function normalizePlanId(id: string): PlanId {
+  if (id === 'growth') return 'pro'
+  if (id === 'professional') return 'business'
+  if (id in SUBSCRIPTION_PLANS) return id as PlanId
+  throw new Error(`Unknown plan id: ${id}`)
+}
+
+export function isPlanId(value: string | undefined | null): value is PlanId {
+  return (
+    value === 'trial' ||
+    value === 'starter' ||
+    value === 'pro' ||
+    value === 'business' ||
+    value === 'enterprise' ||
+    value === 'growth' ||
+    value === 'professional'
+  )
+}
+
 export function getActivePlans(): SubscriptionPlanConfig[] {
   return Object.values(planCatalog)
-    .filter((plan) => plan.status === 'active')
+    .filter((plan) => plan.active && plan.status === 'active')
     .sort((a, b) => a.sortOrder - b.sortOrder)
 }
 
-export function getPlanById(id: PlanId): SubscriptionPlanConfig {
-  return planCatalog[id] ?? SUBSCRIPTION_PLANS[id]
+export function getPlanById(id: PlanId | LegacyPlanId | string): SubscriptionPlanConfig {
+  const normalized = normalizePlanId(String(id))
+  return planCatalog[normalized] ?? SUBSCRIPTION_PLANS[normalized]
 }
 
 export function formatPrice(amount: number, currency: string = DEFAULT_CURRENCY): string {
@@ -326,7 +400,12 @@ export function formatPrice(amount: number, currency: string = DEFAULT_CURRENCY)
   }).format(amount)
 }
 
-export function hasPlanFeature(planId: PlanId, feature: PlanFeatureKey): boolean {
+export function hasPlanFeature(
+  planId: PlanId | LegacyPlanId | string,
+  feature: PlanFeatureKey,
+): boolean {
   const plan = getPlanById(planId)
   return Boolean(plan.featureFlags[feature])
 }
+
+export const PLAN_IDS: PlanId[] = ['trial', 'starter', 'pro', 'business', 'enterprise']

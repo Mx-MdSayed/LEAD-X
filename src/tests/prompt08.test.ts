@@ -63,15 +63,15 @@ async function loginAs(email: string, password = 'password') {
 }
 
 describe('Prompt 08 — plans', () => {
-  it('exposes configurable trial/starter/growth/pro/enterprise prices', () => {
+  it('exposes configurable trial/starter/pro/business/enterprise prices', () => {
     expect(getPlanById('trial').monthlyPrice).toBe(99)
-    expect(getPlanById('trial').code).toBe('TRIAL_99')
+    expect(getPlanById('trial').code).toBe('TRIAL')
     expect(getPlanById('starter').monthlyPrice).toBe(599)
-    expect(getPlanById('growth').monthlyPrice).toBe(1499)
-    expect(getPlanById('professional').monthlyPrice).toBe(2999)
-    expect(getPlanById('professional').name).toBe('Pro')
+    expect(getPlanById('pro').monthlyPrice).toBe(1499)
+    expect(getPlanById('business').monthlyPrice).toBe(2999)
+    expect(getPlanById('business').name).toBe('Business')
     expect(getPlanById('enterprise').monthlyPrice).toBe(9999)
-    expect(getPlanById('enterprise').activeCampaignLimit).toBeNull()
+    expect(getPlanById('enterprise').activeCampaignLimit).toBe(100)
   })
 
   it('allows admin plan price updates without hard-coding', async () => {
@@ -135,7 +135,7 @@ describe('Prompt 08 — credits', () => {
 describe('Prompt 08 — payments + webhooks', () => {
   it('does not activate subscription from pending payment alone', async () => {
     await loginAs('demo@leadx.app')
-    const session = await billingCheckoutService.startCheckout('growth')
+    const session = await billingCheckoutService.startCheckout('pro')
     expect(session.status).toBe('pending')
     const payment = await billingCheckoutService.getPayment(session.paymentId)
     expect(payment.status).toBe('pending')
@@ -145,7 +145,7 @@ describe('Prompt 08 — payments + webhooks', () => {
 
   it('activates subscription only after verified webhook success', async () => {
     await loginAs('demo@leadx.app')
-    const session = await billingCheckoutService.startCheckout('growth')
+    const session = await billingCheckoutService.startCheckout('pro')
     const result = await billingCheckoutService.completeMockCheckout({
       paymentId: session.paymentId,
       outcome: 'success',
@@ -153,7 +153,7 @@ describe('Prompt 08 — payments + webhooks', () => {
     expect(result.payment.status).toBe('success')
     expect(result.subscriptionActivated).toBe(true)
     const sub = await subscriptionBillingService.getCurrentSubscription()
-    expect(sub?.planId).toBe('growth')
+    expect(sub?.planId).toBe('pro')
     expect(sub?.status).toBe('active')
   })
 
@@ -171,11 +171,11 @@ describe('Prompt 08 — payments + webhooks', () => {
 
   it('is idempotent for duplicate webhooks', async () => {
     await loginAs('demo@leadx.app')
-    const session = await billingCheckoutService.startCheckout('professional')
+    const session = await billingCheckoutService.startCheckout('business')
     const payload = {
       paymentId: session.paymentId,
       tenantId: 'tenant_demo',
-      planId: 'professional',
+      planId: 'business',
       amount: 2999,
       providerPaymentId: 'mock_x',
     }
@@ -232,7 +232,7 @@ describe('Prompt 08 — subscription lifecycle', () => {
     await loginAs('demo@leadx.app')
     // ensure active paid
     seedData.subscriptions.find((s) => s.id === 'sub_demo')!.status = 'active'
-    seedData.subscriptions.find((s) => s.id === 'sub_demo')!.planId = 'growth'
+    seedData.subscriptions.find((s) => s.id === 'sub_demo')!.planId = 'pro'
     seedData.subscriptions.find((s) => s.id === 'sub_other')!.status = 'active'
     seedData.subscriptions.find((s) => s.id === 'sub_other')!.planId = 'starter'
     const metrics = await subscriptionBillingService.getPlatformMetrics()
@@ -255,7 +255,7 @@ describe('Prompt 08 — limits + security', () => {
 
   it('blocks cross-tenant payment access', async () => {
     await loginAs('demo@leadx.app')
-    const session = await billingCheckoutService.startCheckout('growth')
+    const session = await billingCheckoutService.startCheckout('pro')
     await loginAs('other@leadx.app')
     await expect(billingCheckoutService.getPayment(session.paymentId)).rejects.toThrow()
   })

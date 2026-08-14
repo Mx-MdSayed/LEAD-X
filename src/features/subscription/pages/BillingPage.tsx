@@ -97,11 +97,18 @@ export function BillingPage() {
         title="Billing"
         description="AI-powered lead discovery, verification and qualification. Lead quality depends on available data sources, targeting accuracy and verification coverage — never guaranteed conversion."
         actions={
-          can('subscription.manage') ? (
-            <Link to="/pricing">
-              <Button size="sm">Compare plans</Button>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/app/billing/usage">
+              <Button size="sm" variant="outline">
+                Usage
+              </Button>
             </Link>
-          ) : null
+            {can('subscription.manage') ? (
+              <Link to="/pricing">
+                <Button size="sm">Compare plans</Button>
+              </Link>
+            ) : null}
+          </div>
         }
       />
 

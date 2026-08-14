@@ -476,6 +476,37 @@ Extends Prompt 07 scheduler (does not rebuild). Customer activates a campaign on
 
 ---
 
+## Prompt 14 — Subscription + Billing + Usage Metering + Owner Revenue
+
+Extends Prompt 08 billing (does not rebuild). Configuration-driven plans:
+
+| Code | Price |
+|------|-------|
+| TRIAL | ₹99 / 1 month |
+| STARTER | ₹599 / month |
+| PRO | ₹1,499 / month |
+| BUSINESS | ₹2,999 / month |
+| ENTERPRISE | ₹9,999 / month (high configurable limits — not hard-coded unlimited) |
+
+- Payment provider abstraction + `paymentProviderRegistry` (India-compatible gateway category)
+- Webhook-gated activation, idempotent `payment_webhook_events`, LX invoice numbers
+- Usage metering (`usageService`) with billing-period limits + concurrent-safe increments
+- Customer `/app/billing` + `/app/billing/usage`; owner `/admin/revenue`, `/admin/customers`, `/admin/plans`
+- MRR + Estimated ARR, trial conversion, churn (sample-aware), reconciliation flags
+- Plan versioning on price change — historical invoices retain original amounts
+- Schema: `docs/schema-prompt14.sql` · Tests: `src/tests/prompt14.test.ts`
+- Legacy plan aliases: `growth` → `pro`, `professional` → `business`
+
+### Intentionally deferred (Prompt 15+)
+
+- Live Razorpay HMAC production workers with stored secrets vault
+- GST e-invoice / legal tax invoice mode
+- Enabled discount checkout UI
+- PDF receipt generation
+- Yearly billing interval activation
+
+---
+
 ## License
 
 Proprietary — LeadX
