@@ -15,6 +15,7 @@ import {
   setStoredToken,
 } from '@/services/session/context'
 import { AUDIT_ACTIONS } from '@/types'
+import { getPlanById } from '@/config/plans'
 
 /**
  * Mock auth provider — credentials live outside user records.
@@ -146,20 +147,30 @@ export class MockAuthProvider implements AuthProvider {
       tenantId: tenant.id,
       planId: 'trial',
       status: 'trialing',
+      billingInterval: 'monthly',
+      provider: 'mock',
+      providerCustomerId: `cus_${tenant.id}`,
+      providerSubscriptionId: null,
       currentPeriodStart: now,
       currentPeriodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString(),
+      trialStart: now,
+      trialEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString(),
       cancelAtPeriodEnd: false,
+      cancelledAt: null,
       externalSubscriptionId: null,
       createdAt: now,
       updatedAt: now,
     })
 
+    const trialPlan = getPlanById('trial')
     seedData.creditAccounts.push({
       id: `credits_${crypto.randomUUID()}`,
       tenantId: tenant.id,
-      monthlyLimit: null,
+      balance: trialPlan.periodCreditAllocation,
+      reserved: 0,
+      monthlyLimit: trialPlan.monthlyCreditLimit,
       usedCredits: 0,
-      remainingCredits: null,
+      remainingCredits: trialPlan.periodCreditAllocation,
       periodStart: now,
       periodEnd: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString(),
       createdAt: now,

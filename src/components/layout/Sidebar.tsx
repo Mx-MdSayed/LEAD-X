@@ -9,6 +9,7 @@ import {
   Coins,
   Contact,
   CreditCard,
+  IndianRupee,
   Layers,
   LayoutDashboard,
   Settings,
@@ -16,6 +17,7 @@ import {
   Target,
   UserPlus,
   Users,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import { APP_NAME } from '@/config/app'
@@ -30,6 +32,7 @@ const ICONS: Record<string, LucideIcon> = {
   BarChart3,
   UserPlus,
   CreditCard,
+  Wallet,
   Bell,
   Settings,
   Shield,
@@ -37,6 +40,7 @@ const ICONS: Record<string, LucideIcon> = {
   Contact,
   Layers,
   Coins,
+  IndianRupee,
   Activity,
 }
 

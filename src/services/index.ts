@@ -31,22 +31,28 @@ import { targetingSuggestionService } from '@/services/scheduler/targetingSugges
 import { providerFallbackService } from '@/services/scheduler/providerFallbackService'
 import { leadDeliveryService } from '@/services/delivery/leadDeliveryService'
 import { notificationService } from '@/services/notifications/notificationService'
+import { creditService } from '@/services/credits/creditService'
+import { planLimitService } from '@/services/limits/planLimitService'
+import { subscriptionBillingService } from '@/services/billing/subscriptionBillingService'
+import { billingCheckoutService } from '@/services/billing/billingCheckoutService'
+import { paymentWebhookService } from '@/services/billing/paymentWebhookService'
 import { MockCreditService } from '@/services/credits/mock'
 import {
   creditCheckService,
   creditUsageService,
 } from '@/services/credits/creditCheckService'
-import { MockSubscriptionService } from '@/services/subscription/mock'
 import { MockNotificationService } from '@/services/notifications/mock'
 import { MockAuditLogService } from '@/services/audit/mock'
 import type { PaymentProvider } from '@/services/payments/types'
 import { MockPaymentProvider } from '@/services/payments/mock'
+import { RazorpayPaymentProvider } from '@/services/payments/razorpay'
 import { tenantService } from '@/services/tenant/tenantService'
 import { businessService } from '@/services/business/businessService'
 import { teamService } from '@/services/team/teamService'
 import { permissionService } from '@/services/permissions/permissionService'
 import { subscriptionLimitService } from '@/services/limits/subscriptionLimitService'
 import { campaignService } from '@/services/campaigns/campaignService'
+// MockSubscriptionService replaced by subscriptionBillingService
 
 function createAIProvider(): AIProvider {
   switch (env.aiProvider) {
@@ -59,9 +65,15 @@ function createAIProvider(): AIProvider {
 }
 
 function createPaymentProvider(): PaymentProvider {
+  if (env.appEnv === 'production' && env.paymentProvider === 'mock') {
+    throw new Error(
+      'MockPaymentProvider cannot be used in production. Configure a real payment provider.',
+    )
+  }
   switch (env.paymentProvider) {
-    case 'stripe':
     case 'razorpay':
+      return new RazorpayPaymentProvider()
+    case 'stripe':
     case 'mock':
     default:
       return new MockPaymentProvider()
@@ -106,8 +118,15 @@ export const services = {
   providerFallback: providerFallbackService,
   delivery: leadDeliveryService,
   notificationService,
-  credits: new MockCreditService(),
-  subscription: new MockSubscriptionService(),
+  creditService,
+  planLimits: planLimitService,
+  billing: subscriptionBillingService,
+  checkout: billingCheckoutService,
+  paymentWebhooks: paymentWebhookService,
+  credits: creditService,
+  /** @deprecated prefer creditService */
+  creditsLegacy: new MockCreditService(),
+  subscription: subscriptionBillingService,
   notifications: new MockNotificationService(),
   audit: new MockAuditLogService(),
   payments: createPaymentProvider(),
@@ -138,4 +157,7 @@ export {
   campaignSchedulerService,
   leadDeliveryService,
   notificationService,
+  creditService,
+  subscriptionBillingService,
+  billingCheckoutService,
 }

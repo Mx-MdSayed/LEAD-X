@@ -267,6 +267,10 @@ describe('SECURITY + LIMITS', () => {
 
   it('archived campaigns do not count toward active limit', async () => {
     await loginAs('demo@leadx.app')
+    const sub = seedData.subscriptions.find((s) => s.tenantId === 'tenant_demo')!
+    const previousPlan = sub.planId
+    // Use a capped plan so limit is numeric (enterprise may be unlimited)
+    sub.planId = 'growth'
     const before = await subscriptionLimitService.canCreateCampaign('tenant_demo')
     // Ensure at least one active exists from seed (may have been mutated by prior tests)
     const actives = seedData.campaigns.filter(
@@ -281,6 +285,7 @@ describe('SECURITY + LIMITS', () => {
     expect(afterArchive.current).toBe(0)
     // Restore limit awareness
     expect(before.limit).toBeTruthy()
+    sub.planId = previousPlan
   })
 
   it('enforces active campaign limit server-side', async () => {

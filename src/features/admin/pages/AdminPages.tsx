@@ -1,15 +1,18 @@
+import { useState } from 'react'
 import { PlaceholderPage } from '@/components/common/PlaceholderPage'
 import { PageHeader } from '@/components/common/PageHeader'
-import { Card, CardBody } from '@/components/ui'
+import { Button, Card, CardBody, Input, useToast } from '@/components/ui'
 import { seedData } from '@/data/seed'
-import { getActivePlans } from '@/config/plans'
+import { formatPrice, getActivePlans, planCatalog, type PlanId } from '@/config/plans'
+import { services } from '@/services'
+import { toUserSafeError } from '@/lib/errors'
 
 export function AdminOverviewPage() {
   return (
     <div>
       <PageHeader
         title="Admin overview"
-        description="Super Admin control plane architecture. Feature implementations arrive later."
+        description="Super Admin control plane. Platform billing is under /admin/billing."
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Users" value={seedData.users.length} />
@@ -53,11 +56,77 @@ export function AdminLeadsPage() {
 }
 
 export function AdminPlansPage() {
+  const { push } = useToast()
+  const [plans, setPlans] = useState(getActivePlans())
+  const [editing, setEditing] = useState<PlanId | null>(null)
+  const [price, setPrice] = useState('')
+
   return (
-    <PlaceholderPage
-      title="Plans"
-      description="Configure prices, campaign limits, credit limits, and features."
-    />
+    <div>
+      <PageHeader
+        title="Plans"
+        description="Configure prices and allocations without code changes. Historical invoices keep charged amounts via plan versions."
+      />
+      <div className="grid gap-3 md:grid-cols-2">
+        {plans.map((plan) => (
+          <Card key={plan.id}>
+            <CardBody className="space-y-2 text-sm">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-ink-900">
+                  {plan.name} ({plan.code})
+                </h2>
+                <span>{formatPrice(plan.monthlyPrice)}</span>
+              </div>
+              <p className="text-ink-500">{plan.description}</p>
+              <p>
+                Credits / period: {plan.periodCreditAllocation} · Campaigns:{' '}
+                {plan.activeCampaignLimit ?? 'Unlimited'}
+              </p>
+              {editing === plan.id ? (
+                <div className="flex gap-2">
+                  <Input
+                    label="Monthly price (INR)"
+                    type="number"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                  />
+                  <Button
+                    size="sm"
+                    className="self-end"
+                    onClick={() => {
+                      void services.billing
+                        .updatePlanConfig(plan.id, { monthlyPrice: Number(price) })
+                        .then(() => {
+                          setPlans(Object.values(planCatalog).sort((a, b) => a.sortOrder - b.sortOrder))
+                          setEditing(null)
+                          push({ title: 'Plan updated', tone: 'success' })
+                        })
+                        .catch((error) => {
+                          const safe = toUserSafeError(error)
+                          push({ title: safe.title, description: safe.message, tone: 'error' })
+                        })
+                    }}
+                  >
+                    Save
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setEditing(plan.id)
+                    setPrice(String(plan.monthlyPrice))
+                  }}
+                >
+                  Edit price
+                </Button>
+              )}
+            </CardBody>
+          </Card>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -65,7 +134,7 @@ export function AdminCreditsPage() {
   return (
     <PlaceholderPage
       title="Credits"
-      description="Configure monthly credit allocations and inspect transactions."
+      description="Credit allocations follow plan configuration. Adjustments are available via creditService.adjust for platform owners."
     />
   )
 }
@@ -80,10 +149,5 @@ export function AdminSettingsPage() {
 }
 
 export function AdminActivityPage() {
-  return (
-    <PlaceholderPage
-      title="Activity logs"
-      description="Audit trail for registration, campaigns, exports, credits, and team changes."
-    />
-  )
+  return <PlaceholderPage title="Activity" description="Platform audit stream." />
 }

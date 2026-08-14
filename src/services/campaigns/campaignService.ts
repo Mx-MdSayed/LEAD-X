@@ -398,7 +398,7 @@ export const campaignService = {
     const planLimit = sub
       ? (await import('@/config/plans')).getPlanById(sub.planId).activeCampaignLimit
       : 1
-    if (activeCount >= planLimit) {
+    if (planLimit != null && activeCount >= planLimit) {
       throw new AppError(
         "You've reached your active campaign limit. Upgrade your plan or pause an existing campaign.",
         { code: 'campaign_limit', status: 400 },

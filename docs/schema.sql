@@ -511,17 +511,57 @@ CREATE INDEX IF NOT EXISTS idx_lead_activities_lead ON lead_activities(lead_id, 
 
 CREATE TABLE IF NOT EXISTS subscription_plans (
   id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
   monthly_price NUMERIC NOT NULL,
   currency TEXT NOT NULL DEFAULT 'INR',
+  billing_interval TEXT NOT NULL DEFAULT 'monthly',
+  trial_days INTEGER NOT NULL DEFAULT 0,
   trial_price NUMERIC,
-  active_campaign_limit INTEGER NOT NULL,
+  active_campaign_limit INTEGER,
+  active_business_limit INTEGER,
   monthly_credit_limit INTEGER,
-  team_member_limit INTEGER NOT NULL,
+  monthly_lead_limit INTEGER,
+  daily_lead_limit INTEGER,
+  team_member_limit INTEGER,
+  period_credit_allocation INTEGER NOT NULL DEFAULT 0,
   features JSONB NOT NULL DEFAULT '[]',
+  feature_flags JSONB NOT NULL DEFAULT '{}',
   status TEXT NOT NULL,
+  display_order INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS plan_limits (
+  id UUID PRIMARY KEY,
+  plan_id TEXT NOT NULL REFERENCES subscription_plans(id),
+  feature TEXT NOT NULL,
+  limit_value INTEGER,
+  unlimited BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (plan_id, feature)
+);
+
+CREATE TABLE IF NOT EXISTS plan_features (
+  plan_id TEXT NOT NULL REFERENCES subscription_plans(id),
+  feature TEXT NOT NULL,
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (plan_id, feature)
+);
+
+CREATE TABLE IF NOT EXISTS plan_versions (
+  id UUID PRIMARY KEY,
+  plan_id TEXT NOT NULL REFERENCES subscription_plans(id),
+  version INTEGER NOT NULL,
+  price NUMERIC NOT NULL,
+  currency TEXT NOT NULL,
+  effective_from TIMESTAMPTZ NOT NULL,
+  snapshot JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (plan_id, version)
 );
 
 CREATE TABLE IF NOT EXISTS subscriptions (
@@ -529,18 +569,91 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   tenant_id UUID NOT NULL REFERENCES tenants(id),
   plan_id TEXT NOT NULL REFERENCES subscription_plans(id),
   status TEXT NOT NULL,
+  billing_interval TEXT NOT NULL DEFAULT 'monthly',
+  provider TEXT NOT NULL DEFAULT 'mock',
+  provider_customer_id TEXT,
+  provider_subscription_id TEXT,
   current_period_start TIMESTAMPTZ NOT NULL,
   current_period_end TIMESTAMPTZ NOT NULL,
+  trial_start TIMESTAMPTZ,
+  trial_end TIMESTAMPTZ,
   cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+  cancelled_at TIMESTAMPTZ,
   external_subscription_id TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_subscriptions_tenant ON subscriptions(tenant_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_subscriptions_one_active
+  ON subscriptions(tenant_id)
+  WHERE status IN ('active', 'trialing', 'past_due');
+
+CREATE TABLE IF NOT EXISTS payments (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  subscription_id UUID REFERENCES subscriptions(id),
+  amount NUMERIC NOT NULL,
+  currency TEXT NOT NULL,
+  status TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  provider_payment_id TEXT,
+  invoice_id UUID,
+  plan_id TEXT,
+  paid_at TIMESTAMPTZ,
+  failure_reason TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_payments_tenant ON payments(tenant_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS invoices (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  subscription_id UUID REFERENCES subscriptions(id),
+  invoice_number TEXT NOT NULL,
+  amount NUMERIC NOT NULL,
+  currency TEXT NOT NULL,
+  status TEXT NOT NULL,
+  plan_id TEXT,
+  billing_period_start TIMESTAMPTZ NOT NULL,
+  billing_period_end TIMESTAMPTZ NOT NULL,
+  issued_at TIMESTAMPTZ NOT NULL,
+  paid_at TIMESTAMPTZ,
+  due_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_invoices_tenant ON invoices(tenant_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS payment_webhook_events (
+  id UUID PRIMARY KEY,
+  provider TEXT NOT NULL,
+  event_id TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  payload_hash TEXT NOT NULL,
+  processed BOOLEAN NOT NULL DEFAULT FALSE,
+  processed_at TIMESTAMPTZ,
+  error_message TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (provider, event_id)
+);
+
+CREATE TABLE IF NOT EXISTS subscription_events (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  subscription_id UUID NOT NULL REFERENCES subscriptions(id),
+  event_type TEXT NOT NULL,
+  old_value TEXT,
+  new_value TEXT,
+  metadata JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_subscription_events_tenant ON subscription_events(tenant_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS credit_accounts (
   id UUID PRIMARY KEY,
   tenant_id UUID NOT NULL UNIQUE REFERENCES tenants(id),
+  balance INTEGER NOT NULL DEFAULT 0,
+  reserved INTEGER NOT NULL DEFAULT 0,
   monthly_limit INTEGER,
   used_credits INTEGER NOT NULL DEFAULT 0,
   remaining_credits INTEGER,
@@ -556,15 +669,43 @@ CREATE TABLE IF NOT EXISTS credit_transactions (
   credit_account_id UUID NOT NULL REFERENCES credit_accounts(id),
   type TEXT NOT NULL,
   amount INTEGER NOT NULL,
+  balance_before INTEGER,
   balance_after INTEGER,
+  reference_type TEXT,
+  reference_id TEXT,
+  description TEXT NOT NULL,
   campaign_id UUID REFERENCES campaigns(id),
-  reason TEXT NOT NULL,
   metadata JSONB,
   created_by UUID REFERENCES users(id),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_credit_tx_tenant ON credit_transactions(tenant_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS credit_costs (
+  feature TEXT PRIMARY KEY,
+  credits INTEGER NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS usage_periods (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  subscription_id UUID NOT NULL REFERENCES subscriptions(id),
+  period_start TIMESTAMPTZ NOT NULL,
+  period_end TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS usage_records (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  period_id UUID NOT NULL REFERENCES usage_periods(id),
+  feature TEXT NOT NULL,
+  quantity INTEGER NOT NULL,
+  credits_used INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_usage_records_period ON usage_records(period_id, feature);
 
 CREATE TABLE IF NOT EXISTS notifications (
   id UUID PRIMARY KEY,

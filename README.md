@@ -314,8 +314,36 @@ Implemented on top of Prompt 06:
 - Outreach / messaging (email/SMS/WhatsApp send)
 - Conversion tracking CRM workflows
 - Production worker process / Redis lock
-- Final subscription billing + credit packs
 - Multi-provider paid connectors
+
+---
+
+## Prompt 08 — Subscription + Plan + Credit + SaaS Billing Foundation
+
+Implemented on top of Prompt 07:
+
+- Configurable plans: Trial ₹99 (`TRIAL_99`), Starter ₹599, Growth ₹1,499, Pro ₹2,999, Enterprise ₹9,999 — prices/limits in `src/config/plans.ts` (mutable `planCatalog`)
+- Plan limits + feature flags (`plan_limits` / `plan_features` schema + `planLimitService`)
+- Subscriptions: one active per tenant; statuses trialing/active/past_due/paused/cancelled/expired
+- Payments + invoices models; activate only after server verification / webhook (never frontend success alone)
+- `PaymentProvider` abstraction + `MockPaymentProvider` (dev only) + Razorpay adapter foundation
+- Idempotent `paymentWebhookService` (`provider + eventId`)
+- Credits: `credit_accounts` (balance + reserved), append-only ledger, reserve → consume / release
+- Configurable credit costs (`src/config/billing.ts`) — no charge for viewing/filtering/sorting leads
+- Usage periods + usage records; grace period config (`gracePeriodDays`)
+- Trial expire / convert; upgrade & downgrade checkout foundation; cancel-at-period-end
+- UI: `/pricing`, `/app/billing`, `/checkout/:plan`, subscription status banner, `/admin/billing` (alias `/owner/billing`)
+- Platform MRR from active recurring subscriptions (super-admin only)
+- Plan versioning seed foundation; subscription events + billing audit actions
+- Tests: `src/tests/prompt08.test.ts` (full suite Prompt 02–08)
+
+### Intentionally deferred (Prompt 09+)
+
+- Live Indian gateway (Razorpay/Cashfree/PayU) with server secrets + signed webhooks in production
+- Complex proration engine beyond provider-supported upgrades
+- Credit pack one-time purchases UI
+- PDF invoice generation / download pipeline
+- Production Redis-backed billing workers
 
 ---
 

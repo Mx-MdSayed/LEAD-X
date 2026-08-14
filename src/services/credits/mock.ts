@@ -4,7 +4,7 @@ import { seedData } from '@/data/seed'
 import { AppError } from '@/lib/errors'
 
 /**
- * Centralized credit logic. Do not deduct credits from UI components.
+ * Legacy credit helper — prefer creditService for new code.
  */
 export class MockCreditService implements CreditService {
   async getAccount(tenantId: string): Promise<CreditAccount> {
@@ -40,14 +40,11 @@ export class MockCreditService implements CreditService {
     metadata?: Record<string, unknown> | null
   }): Promise<CreditTransaction> {
     const account = await this.getAccount(input.tenantId)
+    const before = account.balance ?? account.remainingCredits ?? 0
     const nextUsed = account.usedCredits + (input.amount < 0 ? Math.abs(input.amount) : 0)
-    const nextRemaining =
-      account.remainingCredits === null
-        ? null
-        : Math.max(0, account.remainingCredits + input.amount)
-
+    account.balance = Math.max(0, before + input.amount)
     account.usedCredits = nextUsed
-    account.remainingCredits = nextRemaining
+    account.remainingCredits = Math.max(0, account.balance - (account.reserved ?? 0))
     account.updatedAt = new Date().toISOString()
 
     const tx: CreditTransaction = {
@@ -56,13 +53,15 @@ export class MockCreditService implements CreditService {
       creditAccountId: account.id,
       type: input.type,
       amount: input.amount,
-      balanceAfter: nextRemaining,
+      balanceBefore: before,
+      balanceAfter: account.balance,
+      referenceType: null,
+      referenceId: null,
+      description: input.reason,
       campaignId: input.campaignId ?? null,
-      reason: input.reason,
       metadata: input.metadata ?? null,
       createdBy: null,
       createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
     }
     seedData.creditTransactions.unshift(tx)
     return tx
@@ -71,7 +70,8 @@ export class MockCreditService implements CreditService {
   async resetPeriod(tenantId: string): Promise<CreditAccount> {
     const account = await this.getAccount(tenantId)
     account.usedCredits = 0
-    account.remainingCredits = account.monthlyLimit
+    account.balance = account.monthlyLimit ?? account.balance
+    account.remainingCredits = account.balance
     account.periodStart = new Date().toISOString()
     account.periodEnd = new Date(Date.now() + 1000 * 60 * 60 * 24 * 30).toISOString()
     account.updatedAt = new Date().toISOString()

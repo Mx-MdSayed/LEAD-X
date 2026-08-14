@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom'
 import { CUSTOMER_NAV } from '@/config/app'
 import { BrandMark, SidebarNav } from './Sidebar'
 import { AppHeader } from './AppHeader'
+import { SubscriptionBanner } from '@/components/common/SubscriptionBanner'
 import { cn } from '@/lib/cn'
 
 export function AppLayout() {
@@ -35,6 +36,7 @@ export function AppLayout() {
         <div className="flex min-w-0 flex-1 flex-col">
           <AppHeader onMenuClick={() => setMobileOpen(true)} />
           <main className="flex-1 px-4 py-6 lg:px-8">
+            <SubscriptionBanner />
             <Outlet />
           </main>
         </div>

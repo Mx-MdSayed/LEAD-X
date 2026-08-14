@@ -14,6 +14,7 @@ export const CUSTOMER_NAV = [
   { label: 'Analytics', path: '/app/analytics', icon: 'BarChart3' },
   { label: 'Team', path: '/app/team', icon: 'UserPlus' },
   { label: 'Subscription', path: '/app/subscription', icon: 'CreditCard' },
+  { label: 'Billing', path: '/app/billing', icon: 'Wallet' },
   { label: 'Notifications', path: '/app/notifications', icon: 'Bell' },
   { label: 'Settings', path: '/app/settings', icon: 'Settings' },
 ] as const
@@ -27,6 +28,7 @@ export const ADMIN_NAV = [
   { label: 'Leads', path: '/admin/leads', icon: 'Contact' },
   { label: 'Plans', path: '/admin/plans', icon: 'Layers' },
   { label: 'Credits', path: '/admin/credits', icon: 'Coins' },
+  { label: 'Platform billing', path: '/admin/billing', icon: 'IndianRupee' },
   { label: 'Settings', path: '/admin/settings', icon: 'Settings' },
   { label: 'Activity', path: '/admin/activity', icon: 'Activity' },
 ] as const

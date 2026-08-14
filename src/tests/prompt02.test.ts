@@ -208,7 +208,8 @@ describe('SUBSCRIPTION LIMITS', () => {
   })
 
   it('allows campaign limit checks', async () => {
-    const result = await subscriptionLimitService.canCreateCampaign('tenant_demo')
+    // starter tenant has a numeric campaign cap; enterprise may be unlimited (null)
+    const result = await subscriptionLimitService.canCreateCampaign('tenant_other')
     expect(result.limit).toBeTypeOf('number')
   })
 })
