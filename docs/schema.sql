@@ -1,0 +1,342 @@
+-- LeadX V1 domain model (PostgreSQL)
+-- Architecture reference for Prompt 01.
+-- Indexes prepare common tenant/business/campaign query paths.
+-- Do not run blindly against production without migrations tooling.
+
+-- users
+CREATE TABLE IF NOT EXISTS users (
+  id UUID PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL,
+  avatar_url TEXT,
+  phone TEXT,
+  is_super_admin BOOLEAN NOT NULL DEFAULT FALSE,
+  last_login_at TIMESTAMPTZ,
+  status TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- tenants (workspaces)
+CREATE TABLE IF NOT EXISTS tenants (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  owner_user_id UUID NOT NULL REFERENCES users(id),
+  status TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS tenant_members (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  user_id UUID NOT NULL REFERENCES users(id),
+  role TEXT NOT NULL,
+  status TEXT NOT NULL,
+  invited_by UUID REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (tenant_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_tenant_members_user ON tenant_members(user_id);
+
+CREATE TABLE IF NOT EXISTS roles (
+  id UUID PRIMARY KEY,
+  key TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS permissions (
+  id UUID PRIMARY KEY,
+  key TEXT NOT NULL UNIQUE,
+  description TEXT
+);
+
+CREATE TABLE IF NOT EXISTS role_permissions (
+  role_id UUID NOT NULL REFERENCES roles(id),
+  permission_id UUID NOT NULL REFERENCES permissions(id),
+  PRIMARY KEY (role_id, permission_id)
+);
+
+CREATE TABLE IF NOT EXISTS businesses (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  name TEXT NOT NULL,
+  business_type TEXT NOT NULL,
+  industry TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  products TEXT[] NOT NULL DEFAULT '{}',
+  services TEXT[] NOT NULL DEFAULT '{}',
+  website TEXT,
+  email TEXT,
+  phone TEXT,
+  address TEXT,
+  city TEXT,
+  state TEXT,
+  country TEXT,
+  postal_code TEXT,
+  target_market TEXT,
+  logo_url TEXT,
+  status TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_businesses_tenant ON businesses(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_businesses_tenant_status ON businesses(tenant_id, status);
+
+CREATE TABLE IF NOT EXISTS campaigns (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  business_id UUID NOT NULL REFERENCES businesses(id),
+  name TEXT NOT NULL,
+  natural_language_requirement TEXT NOT NULL,
+  target_industry TEXT,
+  target_business_type TEXT,
+  target_lead_type TEXT,
+  product TEXT,
+  service TEXT,
+  locations TEXT[] NOT NULL DEFAULT '{}',
+  keywords TEXT[] NOT NULL DEFAULT '{}',
+  excluded_keywords TEXT[] NOT NULL DEFAULT '{}',
+  ideal_customer_profile TEXT,
+  qualification_criteria TEXT[] NOT NULL DEFAULT '{}',
+  discovery_criteria TEXT[] NOT NULL DEFAULT '{}',
+  daily_lead_preference INTEGER,
+  status TEXT NOT NULL,
+  credits_used INTEGER NOT NULL DEFAULT 0,
+  activated_at TIMESTAMPTZ,
+  paused_at TIMESTAMPTZ,
+  archived_at TIMESTAMPTZ,
+  current_targeting_version_id UUID,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_campaigns_tenant_business ON campaigns(tenant_id, business_id);
+CREATE INDEX IF NOT EXISTS idx_campaigns_status ON campaigns(tenant_id, status);
+
+CREATE TABLE IF NOT EXISTS campaign_targeting_versions (
+  id UUID PRIMARY KEY,
+  campaign_id UUID NOT NULL REFERENCES campaigns(id),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  business_id UUID NOT NULL REFERENCES businesses(id),
+  version INTEGER NOT NULL,
+  targeting JSONB NOT NULL,
+  natural_language_requirement TEXT NOT NULL,
+  created_by UUID NOT NULL REFERENCES users(id),
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (campaign_id, version)
+);
+
+CREATE TABLE IF NOT EXISTS leads (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  business_id UUID NOT NULL REFERENCES businesses(id),
+  campaign_id UUID NOT NULL REFERENCES campaigns(id),
+  company_name TEXT NOT NULL,
+  contact_name TEXT,
+  email TEXT,
+  phone TEXT,
+  website TEXT,
+  industry TEXT,
+  business_type TEXT,
+  city TEXT,
+  state TEXT,
+  country TEXT,
+  address TEXT,
+  source_provider TEXT NOT NULL,
+  source_ref TEXT,
+  status TEXT NOT NULL,
+  is_saved BOOLEAN NOT NULL DEFAULT FALSE,
+  follow_up_at TIMESTAMPTZ,
+  is_mock BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_leads_tenant_business ON leads(tenant_id, business_id);
+CREATE INDEX IF NOT EXISTS idx_leads_campaign ON leads(campaign_id);
+CREATE INDEX IF NOT EXISTS idx_leads_status ON leads(tenant_id, status);
+CREATE INDEX IF NOT EXISTS idx_leads_saved ON leads(tenant_id, is_saved);
+CREATE INDEX IF NOT EXISTS idx_leads_company_name ON leads(tenant_id, company_name);
+
+CREATE TABLE IF NOT EXISTS lead_sources (
+  id UUID PRIMARY KEY,
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  provider TEXT NOT NULL,
+  external_id TEXT,
+  raw_payload JSONB,
+  discovered_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS lead_verifications (
+  id UUID PRIMARY KEY,
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  layer INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  score NUMERIC,
+  summary TEXT NOT NULL,
+  details JSONB,
+  provider TEXT,
+  verified_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lead_verifications_lead ON lead_verifications(lead_id);
+
+CREATE TABLE IF NOT EXISTS lead_scores (
+  id UUID PRIMARY KEY,
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  verification_score NUMERIC,
+  relevance_score NUMERIC,
+  intent_score NUMERIC,
+  overall_quality_score NUMERIC,
+  reasons JSONB NOT NULL DEFAULT '[]',
+  scored_at TIMESTAMPTZ NOT NULL,
+  model_version TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lead_scores_lead ON lead_scores(lead_id);
+
+CREATE TABLE IF NOT EXISTS lead_tags (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  business_id UUID NOT NULL REFERENCES businesses(id),
+  name TEXT NOT NULL,
+  color TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (tenant_id, business_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS lead_tag_assignments (
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  tag_id UUID NOT NULL REFERENCES lead_tags(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (lead_id, tag_id)
+);
+
+CREATE TABLE IF NOT EXISTS lead_notes (
+  id UUID PRIMARY KEY,
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  author_user_id UUID NOT NULL REFERENCES users(id),
+  body TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS lead_activities (
+  id UUID PRIMARY KEY,
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  actor_user_id UUID REFERENCES users(id),
+  type TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  metadata JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lead_activities_lead ON lead_activities(lead_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS subscription_plans (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  monthly_price NUMERIC NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'INR',
+  trial_price NUMERIC,
+  active_campaign_limit INTEGER NOT NULL,
+  monthly_credit_limit INTEGER,
+  team_member_limit INTEGER NOT NULL,
+  features JSONB NOT NULL DEFAULT '[]',
+  status TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  plan_id TEXT NOT NULL REFERENCES subscription_plans(id),
+  status TEXT NOT NULL,
+  current_period_start TIMESTAMPTZ NOT NULL,
+  current_period_end TIMESTAMPTZ NOT NULL,
+  cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE,
+  external_subscription_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_tenant ON subscriptions(tenant_id);
+
+CREATE TABLE IF NOT EXISTS credit_accounts (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL UNIQUE REFERENCES tenants(id),
+  monthly_limit INTEGER,
+  used_credits INTEGER NOT NULL DEFAULT 0,
+  remaining_credits INTEGER,
+  period_start TIMESTAMPTZ NOT NULL,
+  period_end TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS credit_transactions (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  credit_account_id UUID NOT NULL REFERENCES credit_accounts(id),
+  type TEXT NOT NULL,
+  amount INTEGER NOT NULL,
+  balance_after INTEGER,
+  campaign_id UUID REFERENCES campaigns(id),
+  reason TEXT NOT NULL,
+  metadata JSONB,
+  created_by UUID REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_credit_tx_tenant ON credit_transactions(tenant_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  user_id UUID NOT NULL REFERENCES users(id),
+  type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  href TEXT,
+  read_at TIMESTAMPTZ,
+  metadata JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id UUID PRIMARY KEY,
+  user_id UUID REFERENCES users(id),
+  tenant_id UUID REFERENCES tenants(id),
+  business_id UUID REFERENCES businesses(id),
+  action TEXT NOT NULL,
+  entity_type TEXT NOT NULL,
+  entity_id UUID,
+  metadata JSONB,
+  timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  ip_address TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_audit_tenant_time ON audit_logs(tenant_id, timestamp DESC);
+
+CREATE TABLE IF NOT EXISTS system_settings (
+  id UUID PRIMARY KEY,
+  key TEXT NOT NULL UNIQUE,
+  value JSONB NOT NULL,
+  description TEXT,
+  is_secret BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
