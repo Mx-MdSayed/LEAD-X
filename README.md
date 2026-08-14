@@ -214,6 +214,33 @@ Implemented on top of Prompt 02:
 
 ---
 
+## Prompt 04 — Core Lead Discovery Engine
+
+Implemented on top of Prompt 03:
+
+- `LeadDataProvider` abstraction + `MockLeadDataProvider` + `GenericExternalProviderAdapter`
+- `leadProviderConfig` (limits, timeout, preview/standard caps)
+- Discovery request/response + raw → normalized lead pipeline
+- `leadNormalizationService`, `leadDeduplicationService` (exact/probable/possible; tenant-scoped)
+- `leadDiscoveryService` / `leadDiscoveryJobService` with rate limiting + idempotency keys
+- Active-campaign-only persistence; preview does not save production leads
+- Source records + verification queue foundation (`verificationStatus = pending`, `qualityScore = null`)
+- Leads list/detail with filters; campaign **Find Leads** discovery panel
+- Credit check foundation (`canDiscover` / `previewUsage`) — no deduction yet
+- Schema tables: `leads`, `lead_source_records`, `lead_duplicates`, `lead_discovery_jobs`
+- Tests: `npm test` (Prompt 02–04)
+
+### Intentionally deferred (Prompt 05+)
+
+- Full verification / authenticity pipeline
+- AI qualification depth
+- Lead quality scoring
+- Scheduled daily/weekly discovery workers
+- Real paid provider credentials
+- Credit deduction finalization
+
+---
+
 ## License
 
 Proprietary — LeadX

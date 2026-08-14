@@ -1,15 +1,55 @@
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/common/PageHeader'
-import { LeadStatusBadge } from '@/components/common/StatusBadge'
-import { Badge, Card, CardBody, ErrorState } from '@/components/ui'
+import {
+  LeadStatusBadge,
+  VerificationStatusBadge,
+} from '@/components/common/StatusBadge'
+import {
+  Badge,
+  Card,
+  CardBody,
+  ErrorState,
+  LoadingState,
+} from '@/components/ui'
+import { services } from '@/services'
+import type { Lead, LeadSourceRecord } from '@/types'
 import { seedData } from '@/data/seed'
+import { cn } from '@/lib/cn'
+
+type Tab = 'overview' | 'business' | 'contact' | 'location' | 'source' | 'campaign' | 'verification' | 'activity'
 
 export function LeadDetailPage() {
   const { leadId } = useParams()
-  const lead = seedData.leads.find((l) => l.id === leadId)
-  const score = seedData.leadScores.find((s) => s.leadId === leadId)
+  const [tab, setTab] = useState<Tab>('overview')
+  const [loading, setLoading] = useState(true)
+  const [lead, setLead] = useState<Lead | null>(null)
+  const [source, setSource] = useState<LeadSourceRecord | null>(null)
+  const [error, setError] = useState(false)
 
-  if (!lead) {
+  useEffect(() => {
+    void (async () => {
+      if (!leadId) return
+      setLoading(true)
+      setError(false)
+      try {
+        const [l, s] = await Promise.all([
+          services.leadService.getLead(leadId),
+          services.leadService.getSourceRecord(leadId),
+        ])
+        setLead(l)
+        setSource(s)
+      } catch {
+        setError(true)
+        setLead(null)
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [leadId])
+
+  if (loading) return <LoadingState />
+  if (error || !lead) {
     return (
       <ErrorState
         title="Lead not found"
@@ -23,74 +63,150 @@ export function LeadDetailPage() {
     )
   }
 
+  const campaign = seedData.campaigns.find((c) => c.id === lead.campaignId)
+  const tabs: Array<{ id: Tab; label: string }> = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'business', label: 'Business' },
+    { id: 'contact', label: 'Contact' },
+    { id: 'location', label: 'Location' },
+    { id: 'source', label: 'Source' },
+    { id: 'campaign', label: 'Campaign' },
+    { id: 'verification', label: 'Verification' },
+    { id: 'activity', label: 'Activity' },
+  ]
+
   return (
     <div>
       <PageHeader
-        title={lead.companyName}
-        description="Lead quality scores are explainable signals — not conversion guarantees."
-        actions={<LeadStatusBadge status={lead.status} />}
+        title={lead.businessName}
+        description="Discovery is separate from verification, qualification, and scoring."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <LeadStatusBadge status={lead.status} />
+            <VerificationStatusBadge status={lead.verificationStatus} />
+            {lead.isMock ? <Badge tone="warning">MOCK</Badge> : null}
+          </div>
+        }
       />
+
       {lead.isMock ? (
         <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          This is development mock data and must never be treated as a real verified lead.
+          This is development mock data from {lead.sourceProvider} and must never be treated as a
+          real verified lead.
         </div>
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardBody className="grid gap-3 text-sm sm:grid-cols-2">
-            <Field label="Contact" value={lead.contactName ?? '—'} />
-            <Field label="Email" value={lead.email ?? '—'} />
-            <Field label="Phone" value={lead.phone ?? '—'} />
-            <Field label="Website" value={lead.website ?? '—'} />
-            <Field label="Industry" value={lead.industry ?? '—'} />
-            <Field label="Business type" value={lead.businessType ?? '—'} />
-            <Field
-              label="Location"
-              value={[lead.city, lead.state, lead.country].filter(Boolean).join(', ') || '—'}
-            />
-            <Field label="Source" value={lead.sourceProvider} />
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody>
-            <h2 className="mb-3 font-semibold text-ink-900">Quality score</h2>
-            {score ? (
-              <div className="space-y-3 text-sm">
-                <p className="font-display text-3xl font-semibold text-ink-950">
-                  {score.overallQualityScore}/100
-                </p>
-                <div className="space-y-1 text-ink-600">
-                  <p>Verification: {score.verificationScore ?? '—'}</p>
-                  <p>Relevance: {score.relevanceScore ?? '—'}</p>
-                  <p>Intent: {score.intentScore ?? '—'}</p>
-                </div>
-                <ul className="space-y-2">
-                  {score.reasons.map((reason) => (
-                    <li key={reason.signal} className="rounded-lg bg-ink-50 px-3 py-2">
-                      <Badge tone={reason.polarity === 'positive' ? 'success' : 'warning'}>
-                        {reason.polarity === 'positive' ? '+' : ''}
-                        {reason.impact}
-                      </Badge>
-                      <p className="mt-1 text-ink-700">{reason.explanation}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <p className="text-sm text-ink-500">Scoring not available yet for this lead.</p>
+
+      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-ink-200 pb-px">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={cn(
+              'whitespace-nowrap rounded-t-lg px-3 py-2 text-sm font-medium',
+              tab === t.id
+                ? 'bg-white text-brand-800 shadow-[inset_0_-2px_0_0_var(--color-brand-600)]'
+                : 'text-ink-500 hover:text-ink-800',
             )}
-          </CardBody>
-        </Card>
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
+
+      <Card>
+        <CardBody className="grid gap-3 text-sm sm:grid-cols-2">
+          {tab === 'overview' ? (
+            <>
+              <Field label="Business" value={lead.businessName} />
+              <Field label="Industry" value={lead.industry ?? '—'} />
+              <Field label="Status" value={lead.status} />
+              <Field label="Verification" value={lead.verificationStatus} />
+              <Field label="Quality score" value="Not available yet" />
+              <Field label="Source" value={lead.sourceProvider} />
+            </>
+          ) : null}
+          {tab === 'business' ? (
+            <>
+              <Field label="Business name" value={lead.businessName} />
+              <Field label="Business type" value={lead.businessType ?? '—'} />
+              <Field label="Industry" value={lead.industry ?? '—'} />
+              <Field label="Description" value={lead.description ?? '—'} />
+            </>
+          ) : null}
+          {tab === 'contact' ? (
+            <>
+              <Field label="Contact" value={lead.contactName ?? '—'} />
+              <Field label="Email" value={lead.email ?? '—'} />
+              <Field label="Phone" value={lead.phone ?? '—'} />
+              <Field label="Website" value={lead.website ?? '—'} />
+            </>
+          ) : null}
+          {tab === 'location' ? (
+            <>
+              <Field label="Address" value={lead.address ?? '—'} />
+              <Field label="City" value={lead.city ?? '—'} />
+              <Field label="State" value={lead.state ?? '—'} />
+              <Field label="Country" value={lead.country ?? '—'} />
+              <Field label="Postal code" value={lead.postalCode ?? '—'} />
+            </>
+          ) : null}
+          {tab === 'source' ? (
+            <>
+              <Field label="Source" value={lead.sourceProvider} />
+              <Field label="Source record ID" value={lead.sourceRecordId ?? '—'} />
+              <Field label="Source URL" value={lead.sourceUrl ?? '—'} />
+              <Field label="Mock" value={lead.isMock ? 'Yes' : 'No'} />
+              <Field
+                label="Fetched at"
+                value={source ? new Date(source.fetchedAt).toLocaleString() : '—'}
+              />
+            </>
+          ) : null}
+          {tab === 'campaign' ? (
+            <>
+              <Field label="Campaign" value={campaign?.name ?? lead.campaignId} />
+              <Field
+                label="Open campaign"
+                value={
+                  campaign ? (
+                    <Link
+                      to={`/app/campaigns/${campaign.id}`}
+                      className="text-brand-700 hover:underline"
+                    >
+                      View campaign
+                    </Link>
+                  ) : (
+                    '—'
+                  )
+                }
+              />
+            </>
+          ) : null}
+          {tab === 'verification' ? (
+            <>
+              <Field label="Verification status" value="Pending Verification" />
+              <Field label="Quality score" value="Not available yet" />
+              <p className="sm:col-span-2 text-ink-600">
+                Provider return does not mean verified. Verification and scoring ship in later
+                prompts.
+              </p>
+            </>
+          ) : null}
+          {tab === 'activity' ? (
+            <p className="sm:col-span-2 text-ink-500">No lead activity events yet.</p>
+          ) : null}
+        </CardBody>
+      </Card>
     </div>
   )
 }
 
-function Field({ label, value }: { label: string; value: string }) {
+function Field({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
       <p className="text-ink-500">{label}</p>
-      <p className="font-medium text-ink-900 break-all">{value}</p>
+      <div className="font-medium text-ink-900 break-all">{value}</div>
     </div>
   )
 }

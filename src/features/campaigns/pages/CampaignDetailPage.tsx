@@ -12,6 +12,7 @@ import {
   LoadingState,
   useToast,
 } from '@/components/ui'
+import { CampaignDiscoveryPanel } from '@/features/campaigns/components/CampaignDiscoveryPanel'
 import { useAuth } from '@/hooks/useAuth'
 import { services } from '@/services'
 import type { CampaignListItem, CampaignTargetingVersion } from '@/types'
@@ -130,6 +131,11 @@ export function CampaignDetailPage() {
                 Resume
               </Button>
             ) : null}
+            {can('lead.discover') && campaign.status === 'active' ? (
+              <Button size="sm" variant="secondary" onClick={() => setTab('leads')}>
+                Find Leads
+              </Button>
+            ) : null}
           </div>
         }
       />
@@ -238,10 +244,24 @@ export function CampaignDetailPage() {
       ) : null}
 
       {tab === 'leads' ? (
-        <EmptyState
-          title="Your verified leads will appear here."
-          description="Lead discovery and verification ship in Prompt 04+."
-        />
+        <div className="space-y-4">
+          {can('lead.discover') ? (
+            <CampaignDiscoveryPanel campaign={campaign} onComplete={() => void load()} />
+          ) : null}
+          <EmptyState
+            title={
+              campaign.leadCount
+                ? `${campaign.leadCount} leads linked to this campaign`
+                : 'No leads discovered yet'
+            }
+            description="Newly discovered leads appear on the Leads page with verification pending."
+            action={
+              <Link to="/app/leads">
+                <Button variant="outline">Open leads</Button>
+              </Link>
+            }
+          />
+        </div>
       ) : null}
 
       {tab === 'analytics' ? (
@@ -282,6 +302,10 @@ export function CampaignDetailPage() {
             <p>
               <strong className="text-ink-900">Auto-discovery:</strong>{' '}
               {campaign.targeting.autoDiscoveryEnabled ? 'Enabled' : 'Disabled'}
+            </p>
+            <p>
+              <strong className="text-ink-900">Discovery frequency:</strong>{' '}
+              {campaign.targeting.discoveryFrequency}
             </p>
             <p>
               <strong className="text-ink-900">Priority:</strong> {campaign.priority}

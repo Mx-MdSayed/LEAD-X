@@ -163,7 +163,7 @@ export function BusinessDetailPage() {
                   {leads.map((l) => (
                     <li key={l.id}>
                       <Link to={`/app/leads/${l.id}`} className="text-brand-700 hover:underline">
-                        {l.companyName}
+                        {l.businessName || l.companyName}
                       </Link>
                     </li>
                   ))}

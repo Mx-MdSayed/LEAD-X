@@ -21,7 +21,7 @@ import { subscriptionLimitService } from '@/services/limits/subscriptionLimitSer
 function toListItem(campaign: Campaign): CampaignListItem {
   const business = seedData.businesses.find((b) => b.id === campaign.businessId)
   const leads = seedData.leads.filter((l) => l.campaignId === campaign.id)
-  const verified = leads.filter((l) => l.status === 'verified').length
+  const verified = leads.filter((l) => l.verificationStatus === 'verified').length
   return {
     ...campaign,
     businessName: business?.name ?? 'Unknown business',

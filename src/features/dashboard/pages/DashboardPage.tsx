@@ -127,7 +127,7 @@ export function DashboardPage() {
                   <tr key={lead.id} className="border-b border-ink-50">
                     <td className="px-2 py-3">
                       <Link to={`/app/leads/${lead.id}`} className="font-medium text-ink-900 hover:text-brand-700">
-                        {lead.companyName}
+                        {lead.businessName || lead.companyName}
                       </Link>
                       {lead.isMock ? (
                         <Badge className="ml-2" tone="warning">

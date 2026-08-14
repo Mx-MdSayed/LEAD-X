@@ -76,6 +76,8 @@ export interface CampaignTargeting {
   dailyLeadPreference: DailyLeadPreferenceLevel
   customDailyLeadPreference: number | null
   autoDiscoveryEnabled: boolean
+  /** Scheduler foundation — full scheduler lands later */
+  discoveryFrequency: 'manual' | 'daily' | 'weekly' | 'custom'
 }
 
 export function emptyTargeting(): CampaignTargeting {
@@ -97,6 +99,7 @@ export function emptyTargeting(): CampaignTargeting {
     dailyLeadPreference: 'standard',
     customDailyLeadPreference: null,
     autoDiscoveryEnabled: true,
+    discoveryFrequency: 'manual',
   }
 }
 
@@ -211,5 +214,6 @@ export function analysisToTargeting(analysis: CampaignAnalysis): CampaignTargeti
     dailyLeadPreference: 'standard',
     customDailyLeadPreference: null,
     autoDiscoveryEnabled: true,
+    discoveryFrequency: 'manual',
   }
 }

@@ -1,26 +1,19 @@
-import type { Lead } from '@/types'
+import type {
+  LeadDiscoveryRequest,
+  LeadDiscoveryResponse,
+  RawLeadRecord,
+} from '@/types'
 
 export interface BusinessSearchQuery {
   query: string
   locations?: string[]
-  industry?: string
-  businessType?: string
+  industries?: string[]
+  businessTypes?: string[]
+  leadTypes?: string[]
+  keywords?: string[]
+  excludedKeywords?: string[]
   limit?: number
-}
-
-export interface BusinessSearchResult {
-  externalId: string
-  companyName: string
-  industry: string | null
-  businessType: string | null
-  city: string | null
-  state: string | null
-  country: string | null
-  website: string | null
-  phone: string | null
-  email: string | null
-  address: string | null
-  sourceProvider: string
+  cursor?: string | null
 }
 
 export interface ContactSearchResult {
@@ -30,13 +23,23 @@ export interface ContactSearchResult {
   title: string | null
 }
 
+/**
+ * Generic lead data provider abstraction.
+ * LeadX must never depend on a single vendor SDK.
+ */
 export interface LeadDataProvider {
-  searchBusinesses(query: BusinessSearchQuery): Promise<BusinessSearchResult[]>
-  getBusinessDetails(externalId: string): Promise<BusinessSearchResult | null>
+  readonly name: string
+
+  searchBusinesses(query: BusinessSearchQuery): Promise<LeadDiscoveryResponse>
   searchContacts(externalId: string): Promise<ContactSearchResult[]>
-  normalizeLead(raw: BusinessSearchResult): Promise<Partial<Lead>>
-  verifyLead(lead: Partial<Lead>): Promise<{
-    valid: boolean
-    notes: string[]
-  }>
+  getBusinessDetails(externalId: string): Promise<RawLeadRecord | null>
+  normalizeRawRecord(raw: RawLeadRecord): Promise<RawLeadRecord>
+
+  searchByKeyword?(keyword: string, limit?: number): Promise<RawLeadRecord[]>
+  searchByLocation?(location: string, limit?: number): Promise<RawLeadRecord[]>
+  searchByIndustry?(industry: string, limit?: number): Promise<RawLeadRecord[]>
+  searchByBusinessType?(businessType: string, limit?: number): Promise<RawLeadRecord[]>
+
+  /** Execute a full discovery request built by leadDiscoveryService */
+  discover?(request: LeadDiscoveryRequest): Promise<LeadDiscoveryResponse>
 }

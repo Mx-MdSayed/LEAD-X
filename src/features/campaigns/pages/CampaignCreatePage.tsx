@@ -628,6 +628,24 @@ function SettingsStep({
         />
         Enable auto-discovery when campaign is active (future jobs)
       </label>
+      <div className="space-y-1.5">
+        <label className="block text-sm font-medium text-ink-700">Discovery frequency</label>
+        <select
+          className="h-10 w-full rounded-lg border border-ink-200 px-3 text-sm"
+          value={targeting.discoveryFrequency}
+          onChange={(e) =>
+            setTargeting({
+              ...targeting,
+              discoveryFrequency: e.target.value as CampaignTargeting['discoveryFrequency'],
+            })
+          }
+        >
+          <option value="manual">Manual</option>
+          <option value="daily">Daily (scheduler later)</option>
+          <option value="weekly">Weekly (scheduler later)</option>
+          <option value="custom">Custom (scheduler later)</option>
+        </select>
+      </div>
       <div className="flex gap-2">
         <Button variant="outline" onClick={onBack}>
           Back

@@ -20,6 +20,8 @@ export const AUDIT_ACTIONS = {
   CAMPAIGN_AI_ANALYZED: 'campaign.ai_analyzed',
   CAMPAIGN_AI_REGENERATED: 'campaign.ai_regenerated',
   CAMPAIGN_TARGETING_EDITED: 'campaign.targeting_edited',
+  LEAD_DISCOVERY_STARTED: 'lead.discovery_started',
+  LEAD_DISCOVERY_COMPLETED: 'lead.discovery_completed',
   LEAD_EXPORTED: 'lead.exported',
   SUBSCRIPTION_CHANGED: 'subscription.changed',
   CREDIT_TRANSACTION: 'credit.transaction',

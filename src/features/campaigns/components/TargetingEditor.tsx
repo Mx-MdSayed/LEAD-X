@@ -162,6 +162,7 @@ export function analysisToEditable(
       dailyLeadPreference: 'standard',
       customDailyLeadPreference: null,
       autoDiscoveryEnabled: true,
+      discoveryFrequency: 'manual',
     },
   }
 }

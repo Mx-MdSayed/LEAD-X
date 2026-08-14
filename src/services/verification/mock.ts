@@ -36,7 +36,7 @@ export class MockVerificationProvider implements VerificationProvider {
   async validateData(lead: VerificationPipelineInput['lead']): Promise<LeadVerification> {
     const now = new Date().toISOString()
     const missing = [
-      !lead.companyName ? 'companyName' : null,
+      !lead.businessName && !lead.companyName ? 'businessName' : null,
       !lead.email && !lead.phone && !lead.website ? 'contact' : null,
     ].filter(Boolean)
 

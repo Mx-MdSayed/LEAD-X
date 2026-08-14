@@ -2,26 +2,137 @@ import type { ISODateString, Timestamps, UUID } from './common'
 
 export const LEAD_STATUSES = {
   NEW: 'new',
+  DISCOVERED: 'discovered',
+  IN_REVIEW: 'in_review',
   VERIFIED: 'verified',
+  UNVERIFIED: 'unverified',
+  REJECTED: 'rejected',
   CONTACTED: 'contacted',
   INTERESTED: 'interested',
   FOLLOW_UP: 'follow_up',
-  NEGOTIATION: 'negotiation',
   WON: 'won',
   LOST: 'lost',
-  REJECTED: 'rejected',
   ARCHIVED: 'archived',
 } as const
 
 export type LeadStatus = (typeof LEAD_STATUSES)[keyof typeof LEAD_STATUSES]
+
+export const LEAD_VERIFICATION_STATUSES = {
+  PENDING: 'pending',
+  IN_PROGRESS: 'in_progress',
+  VERIFIED: 'verified',
+  PARTIALLY_VERIFIED: 'partially_verified',
+  FAILED: 'failed',
+  UNAVAILABLE: 'unavailable',
+} as const
+
+export type LeadVerificationStatus =
+  (typeof LEAD_VERIFICATION_STATUSES)[keyof typeof LEAD_VERIFICATION_STATUSES]
+
+export const DUPLICATE_MATCH_TYPES = {
+  EXACT: 'exact',
+  PROBABLE: 'probable',
+  POSSIBLE: 'possible',
+} as const
+
+export type DuplicateMatchType =
+  (typeof DUPLICATE_MATCH_TYPES)[keyof typeof DUPLICATE_MATCH_TYPES]
+
+export const DUPLICATE_STATUSES = {
+  PENDING: 'pending',
+  MERGED: 'merged',
+  DISMISSED: 'dismissed',
+} as const
+
+export type DuplicateStatus = (typeof DUPLICATE_STATUSES)[keyof typeof DUPLICATE_STATUSES]
+
+export const DISCOVERY_JOB_STATUSES = {
+  QUEUED: 'queued',
+  RUNNING: 'running',
+  COMPLETED: 'completed',
+  PARTIAL: 'partial',
+  FAILED: 'failed',
+  CANCELLED: 'cancelled',
+} as const
+
+export type DiscoveryJobStatus =
+  (typeof DISCOVERY_JOB_STATUSES)[keyof typeof DISCOVERY_JOB_STATUSES]
+
+export const DISCOVERY_FREQUENCIES = {
+  MANUAL: 'manual',
+  DAILY: 'daily',
+  WEEKLY: 'weekly',
+  CUSTOM: 'custom',
+} as const
+
+export type DiscoveryFrequency =
+  (typeof DISCOVERY_FREQUENCIES)[keyof typeof DISCOVERY_FREQUENCIES]
+
+/** Provider raw record — incomplete fields are allowed (null). */
+export interface RawLeadRecord {
+  externalId: string
+  source: string
+  businessName: string
+  businessType: string | null
+  industry: string | null
+  description: string | null
+  website: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  city: string | null
+  state: string | null
+  country: string | null
+  postalCode: string | null
+  latitude: number | null
+  longitude: number | null
+  sourceUrl: string | null
+  categories: string[]
+  rawMetadata: Record<string, unknown> | null
+  isMock: boolean
+}
+
+export interface LeadDiscoveryRequest {
+  campaignId: UUID
+  /** Derived server-side from auth — never trust client overrides */
+  tenantId: UUID
+  businessId: UUID
+  targetingVersionId: UUID | null
+  locations: string[]
+  industries: string[]
+  businessTypes: string[]
+  leadTypes: string[]
+  keywords: string[]
+  excludedKeywords: string[]
+  limit: number
+  cursor: string | null
+  page: number | null
+  provider: string
+  preview: boolean
+  requestKey: string
+}
+
+export interface LeadDiscoveryResponse {
+  records: RawLeadRecord[]
+  /** Records identified by this discovery operation — not a real-world census */
+  totalFound: number
+  nextCursor: string | null
+  provider: string
+  requestId: string
+  executionTimeMs: number
+  hasMore: boolean
+}
 
 export interface Lead extends Timestamps {
   id: UUID
   tenantId: UUID
   businessId: UUID
   campaignId: UUID
+  businessName: string
+  /** @deprecated alias retained for gradual migration — prefer businessName */
   companyName: string
   contactName: string | null
+  description: string | null
   email: string | null
   phone: string | null
   website: string | null
@@ -31,21 +142,95 @@ export interface Lead extends Timestamps {
   state: string | null
   country: string | null
   address: string | null
+  postalCode: string | null
+  latitude: number | null
+  longitude: number | null
   sourceProvider: string
+  sourceRecordId: string | null
+  sourceUrl: string | null
+  /** @deprecated use sourceRecordId */
   sourceRef: string | null
   status: LeadStatus
+  verificationStatus: LeadVerificationStatus
+  /** null until Prompt 06 scoring */
+  qualityScore: number | null
   isSaved: boolean
   followUpAt: ISODateString | null
   isMock: boolean
+  discoveryJobId: UUID | null
 }
 
-export interface LeadSource extends Timestamps {
+export interface LeadSourceRecord {
   id: UUID
   leadId: UUID
+  tenantId: UUID
   provider: string
   externalId: string | null
-  rawPayload: Record<string, unknown> | null
-  discoveredAt: ISODateString
+  sourceUrl: string | null
+  rawMetadata: Record<string, unknown> | null
+  fetchedAt: ISODateString
+}
+
+/** @deprecated prefer LeadSourceRecord */
+export type LeadSource = LeadSourceRecord & Timestamps
+
+export interface LeadDuplicate {
+  id: UUID
+  tenantId: UUID
+  leadId: UUID
+  duplicateLeadId: UUID
+  matchType: DuplicateMatchType
+  confidence: number
+  status: DuplicateStatus
+  signals: string[]
+  createdAt: ISODateString
+}
+
+export interface LeadDiscoveryJob {
+  id: UUID
+  tenantId: UUID
+  businessId: UUID
+  campaignId: UUID
+  targetingVersionId: UUID | null
+  provider: string
+  status: DiscoveryJobStatus
+  requestKey: string
+  preview: boolean
+  requestedBy: UUID
+  startedAt: ISODateString | null
+  completedAt: ISODateString | null
+  totalFetched: number
+  totalNormalized: number
+  totalDuplicates: number
+  totalNewLeads: number
+  errorMessage: string | null
+  createdAt: ISODateString
+  updatedAt: ISODateString
+}
+
+export interface DiscoverySummary {
+  jobId: UUID
+  recordsFound: number
+  normalized: number
+  duplicates: number
+  newLeads: number
+  verification: 'pending'
+  provider: string
+  preview: boolean
+  message: string
+}
+
+export interface LeadListFilters {
+  businessId?: string | null
+  campaignId?: string | null
+  industry?: string | null
+  businessType?: string | null
+  location?: string | null
+  status?: LeadStatus | null
+  verificationStatus?: LeadVerificationStatus | null
+  source?: string | null
+  search?: string | null
+  savedOnly?: boolean
 }
 
 export interface LeadTag extends Timestamps {

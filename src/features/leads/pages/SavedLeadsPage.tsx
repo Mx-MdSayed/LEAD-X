@@ -26,7 +26,7 @@ export function SavedLeadsPage() {
               <CardBody className="flex items-center justify-between gap-3">
                 <div>
                   <Link to={`/app/leads/${lead.id}`} className="font-semibold text-ink-900 hover:text-brand-700">
-                    {lead.companyName}
+                    {lead.businessName || lead.companyName}
                   </Link>
                   <p className="text-sm text-ink-500">
                     {[lead.city, lead.state].filter(Boolean).join(', ')}

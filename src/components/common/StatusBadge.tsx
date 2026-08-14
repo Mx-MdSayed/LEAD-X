@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui'
-import type { CampaignStatus, LeadStatus } from '@/types'
+import type { CampaignStatus, LeadStatus, LeadVerificationStatus } from '@/types'
 
 const campaignTone: Record<CampaignStatus, 'neutral' | 'success' | 'warning' | 'brand'> = {
   draft: 'neutral',
@@ -13,15 +13,29 @@ const leadTone: Record<
   'neutral' | 'success' | 'warning' | 'danger' | 'brand' | 'info'
 > = {
   new: 'brand',
+  discovered: 'brand',
+  in_review: 'info',
   verified: 'success',
+  unverified: 'warning',
+  rejected: 'danger',
   contacted: 'info',
   interested: 'success',
   follow_up: 'warning',
-  negotiation: 'info',
   won: 'success',
   lost: 'danger',
-  rejected: 'danger',
   archived: 'neutral',
+}
+
+const verificationTone: Record<
+  LeadVerificationStatus,
+  'neutral' | 'success' | 'warning' | 'danger' | 'brand' | 'info'
+> = {
+  pending: 'warning',
+  in_progress: 'info',
+  verified: 'success',
+  partially_verified: 'brand',
+  failed: 'danger',
+  unavailable: 'neutral',
 }
 
 export function CampaignStatusBadge({ status }: { status: CampaignStatus }) {
@@ -30,4 +44,8 @@ export function CampaignStatusBadge({ status }: { status: CampaignStatus }) {
 
 export function LeadStatusBadge({ status }: { status: LeadStatus }) {
   return <Badge tone={leadTone[status]}>{status.replace('_', ' ')}</Badge>
+}
+
+export function VerificationStatusBadge({ status }: { status: LeadVerificationStatus }) {
+  return <Badge tone={verificationTone[status]}>{status.replace(/_/g, ' ')}</Badge>
 }

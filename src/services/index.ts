@@ -5,9 +5,20 @@ import { MockAIProvider } from '@/services/ai/mock'
 import { OpenAIProvider } from '@/services/ai/openai'
 import { aiCampaignBuilderService } from '@/services/ai/aiCampaignBuilderService'
 import type { LeadDataProvider } from '@/services/leads/types'
-import { MockLeadDataProvider } from '@/services/leads/mock'
+import { createLeadDataProvider, getLeadDataProvider } from '@/services/leads/providerFactory'
+import {
+  leadDiscoveryService,
+  leadDiscoveryJobService,
+  leadService,
+} from '@/services/leads/leadDiscoveryService'
+import { leadNormalizationService } from '@/services/leads/leadNormalizationService'
+import { leadDeduplicationService } from '@/services/leads/leadDeduplicationService'
 import { MockVerificationProvider } from '@/services/verification/mock'
 import { MockCreditService } from '@/services/credits/mock'
+import {
+  creditCheckService,
+  creditUsageService,
+} from '@/services/credits/creditCheckService'
 import { MockSubscriptionService } from '@/services/subscription/mock'
 import { MockNotificationService } from '@/services/notifications/mock'
 import { MockAuditLogService } from '@/services/audit/mock'
@@ -30,15 +41,6 @@ function createAIProvider(): AIProvider {
   }
 }
 
-function createLeadProvider(): LeadDataProvider {
-  switch (env.leadProvider) {
-    case 'real-provider':
-    case 'mock':
-    default:
-      return new MockLeadDataProvider()
-  }
-}
-
 function createPaymentProvider(): PaymentProvider {
   switch (env.paymentProvider) {
     case 'stripe':
@@ -48,6 +50,8 @@ function createPaymentProvider(): PaymentProvider {
       return new MockPaymentProvider()
   }
 }
+
+const leadProvider: LeadDataProvider = createLeadDataProvider()
 
 export const services = {
   auth: authService,
@@ -59,7 +63,16 @@ export const services = {
   limits: subscriptionLimitService,
   aiBuilder: aiCampaignBuilderService,
   ai: createAIProvider(),
-  leads: createLeadProvider(),
+  /** @deprecated prefer leadProvider / leadService */
+  leads: leadProvider,
+  leadProvider: getLeadDataProvider(),
+  leadService,
+  discovery: leadDiscoveryService,
+  discoveryJobs: leadDiscoveryJobService,
+  normalization: leadNormalizationService,
+  deduplication: leadDeduplicationService,
+  creditCheck: creditCheckService,
+  creditUsage: creditUsageService,
   verification: new MockVerificationProvider(),
   credits: new MockCreditService(),
   subscription: new MockSubscriptionService(),
@@ -79,4 +92,9 @@ export {
   permissionService,
   subscriptionLimitService,
   aiCampaignBuilderService,
+  leadDiscoveryService,
+  leadDiscoveryJobService,
+  leadService,
+  creditCheckService,
+  creditUsageService,
 }

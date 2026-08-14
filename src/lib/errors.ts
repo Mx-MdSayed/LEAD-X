@@ -51,6 +51,18 @@ function humanizeCode(code: string): string {
       return 'Campaign limit reached'
     case 'ai_unavailable':
       return 'AI unavailable'
+    case 'insufficient_credits':
+      return 'Insufficient credits'
+    case 'provider_unavailable':
+      return 'Provider unavailable'
+    case 'provider_timeout':
+      return 'Provider timeout'
+    case 'campaign_not_active':
+      return 'Campaign not active'
+    case 'discovery_in_progress':
+      return 'Discovery in progress'
+    case 'rate_limited':
+      return 'Please wait'
     default:
       return 'Error'
   }

@@ -140,8 +140,9 @@ CREATE TABLE IF NOT EXISTS leads (
   tenant_id UUID NOT NULL REFERENCES tenants(id),
   business_id UUID NOT NULL REFERENCES businesses(id),
   campaign_id UUID NOT NULL REFERENCES campaigns(id),
-  company_name TEXT NOT NULL,
+  business_name TEXT NOT NULL,
   contact_name TEXT,
+  description TEXT,
   email TEXT,
   phone TEXT,
   website TEXT,
@@ -151,30 +152,89 @@ CREATE TABLE IF NOT EXISTS leads (
   state TEXT,
   country TEXT,
   address TEXT,
+  postal_code TEXT,
+  latitude NUMERIC,
+  longitude NUMERIC,
   source_provider TEXT NOT NULL,
-  source_ref TEXT,
+  source_record_id TEXT,
+  source_url TEXT,
   status TEXT NOT NULL,
+  verification_status TEXT NOT NULL DEFAULT 'pending',
+  quality_score NUMERIC,
   is_saved BOOLEAN NOT NULL DEFAULT FALSE,
   follow_up_at TIMESTAMPTZ,
   is_mock BOOLEAN NOT NULL DEFAULT FALSE,
+  discovery_job_id UUID,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_leads_tenant_business ON leads(tenant_id, business_id);
 CREATE INDEX IF NOT EXISTS idx_leads_campaign ON leads(campaign_id);
 CREATE INDEX IF NOT EXISTS idx_leads_status ON leads(tenant_id, status);
+CREATE INDEX IF NOT EXISTS idx_leads_verification_status ON leads(tenant_id, verification_status);
+CREATE INDEX IF NOT EXISTS idx_leads_email ON leads(tenant_id, email);
+CREATE INDEX IF NOT EXISTS idx_leads_phone ON leads(tenant_id, phone);
+CREATE INDEX IF NOT EXISTS idx_leads_website ON leads(tenant_id, website);
 CREATE INDEX IF NOT EXISTS idx_leads_saved ON leads(tenant_id, is_saved);
-CREATE INDEX IF NOT EXISTS idx_leads_company_name ON leads(tenant_id, company_name);
+CREATE INDEX IF NOT EXISTS idx_leads_business_name ON leads(tenant_id, business_name);
 
-CREATE TABLE IF NOT EXISTS lead_sources (
+CREATE TABLE IF NOT EXISTS lead_source_records (
   id UUID PRIMARY KEY,
   lead_id UUID NOT NULL REFERENCES leads(id),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
   provider TEXT NOT NULL,
   external_id TEXT,
-  raw_payload JSONB,
-  discovered_at TIMESTAMPTZ NOT NULL,
+  source_url TEXT,
+  raw_metadata JSONB,
+  fetched_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lead_source_provider ON lead_source_records(provider);
+CREATE INDEX IF NOT EXISTS idx_lead_source_external ON lead_source_records(provider, external_id);
+
+CREATE TABLE IF NOT EXISTS lead_duplicates (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  duplicate_lead_id UUID NOT NULL REFERENCES leads(id),
+  match_type TEXT NOT NULL CHECK (match_type IN ('exact', 'probable', 'possible')),
+  confidence NUMERIC NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'merged', 'dismissed')),
+  signals JSONB NOT NULL DEFAULT '[]',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lead_duplicates_tenant ON lead_duplicates(tenant_id, status);
+
+CREATE TABLE IF NOT EXISTS lead_discovery_jobs (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  business_id UUID NOT NULL REFERENCES businesses(id),
+  campaign_id UUID NOT NULL REFERENCES campaigns(id),
+  targeting_version_id UUID,
+  provider TEXT NOT NULL,
+  status TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  preview BOOLEAN NOT NULL DEFAULT FALSE,
+  requested_by UUID NOT NULL REFERENCES users(id),
+  started_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  total_fetched INTEGER NOT NULL DEFAULT 0,
+  total_normalized INTEGER NOT NULL DEFAULT 0,
+  total_duplicates INTEGER NOT NULL DEFAULT 0,
+  total_new_leads INTEGER NOT NULL DEFAULT 0,
+  error_message TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_discovery_jobs_campaign ON lead_discovery_jobs(campaign_id);
+CREATE INDEX IF NOT EXISTS idx_discovery_jobs_status ON lead_discovery_jobs(tenant_id, status);
+
+CREATE TABLE IF NOT EXISTS lead_verification_queue (
+  id UUID PRIMARY KEY,
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS lead_verifications (
