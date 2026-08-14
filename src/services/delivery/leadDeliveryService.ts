@@ -8,6 +8,7 @@ import {
   requirePermission,
   requireTenantBusiness,
 } from '@/services/session/context'
+import { deliveryPolicyService } from '@/services/verification/deliveryPolicyService'
 
 function ensureArrays() {
   if (!seedData.leadDeliveries) seedData.leadDeliveries = []
@@ -24,11 +25,12 @@ function requireLead(ctx: { tenant: { id: string } }, leadId: string): Lead {
 /**
  * Delivery = made available in LeadX inbox.
  * Separate from verified / qualified / converted.
+ * Respects configurable deliveryPolicy (Prompt 11).
  */
 export const leadDeliveryService = {
   async deliverLead(
     leadId: string,
-    options?: { scheduleJobId?: string | null },
+    options?: { scheduleJobId?: string | null; skipPolicyGate?: boolean },
   ): Promise<LeadDeliveryRecord> {
     await delay(10)
     ensureArrays()
@@ -36,6 +38,16 @@ export const leadDeliveryService = {
     requirePermission(ctx, 'lead.update')
     const lead = requireLead(ctx, leadId)
     requireTenantBusiness(ctx, lead.businessId, { allowArchived: true })
+
+    if (!options?.skipPolicyGate) {
+      const gate = deliveryPolicyService.evaluate(lead)
+      if (!gate.allowed) {
+        throw new AppError(gate.reason, {
+          code: 'delivery_policy_blocked',
+          status: 422,
+        })
+      }
+    }
 
     const existing = seedData.leadDeliveries.find((d) => d.leadId === lead.id)
     if (existing && existing.status !== 'pending') {
@@ -86,7 +98,7 @@ export const leadDeliveryService = {
 
   async deliverBatch(
     leadIds: string[],
-    options?: { scheduleJobId?: string | null },
+    options?: { scheduleJobId?: string | null; skipPolicyGate?: boolean },
   ): Promise<DeliverBatchResult> {
     await delay(20)
     const unique = [...new Set(leadIds)]

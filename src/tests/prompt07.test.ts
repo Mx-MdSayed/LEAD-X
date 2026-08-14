@@ -240,6 +240,8 @@ describe('Prompt 07 — delivery + inbox', () => {
     setUiActiveBusinessId('biz_real_estate')
     const lead = seedData.leads.find((l) => l.id === 'lead_mock_002')!
     lead.deliveryStatus = 'pending'
+    lead.verificationStatus = 'verified'
+    seedData.leadDeliveries = (seedData.leadDeliveries ?? []).filter((d) => d.leadId !== lead.id)
     await leadDeliveryService.deliverLead(lead.id)
     expect(lead.deliveryStatus).toBe('delivered')
     const undelivered = await leadDeliveryService.getUndeliveredLeads('camp_kolkata_buyers')

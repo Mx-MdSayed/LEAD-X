@@ -330,7 +330,9 @@ export function LeadsPage() {
               <option value="verified">Verified</option>
               <option value="partially_verified">Partially verified</option>
               <option value="failed">Failed</option>
-              <option value="unavailable">Unable to verify</option>
+              <option value="expired">Expired</option>
+              <option value="unverifiable">Unverifiable</option>
+              <option value="unavailable">Unable to verify (legacy)</option>
             </select>
           </label>
           <label className="block space-y-1.5 text-sm">
@@ -458,11 +460,13 @@ export function LeadsPage() {
                     <th className="px-4 py-3 font-medium">Business</th>
                     <th className="px-4 py-3 font-medium">Industry</th>
                     <th className="px-4 py-3 font-medium">Location</th>
+                    <th className="px-4 py-3 font-medium">Trust</th>
                     <th className="px-4 py-3 font-medium">Verification</th>
                     <th className="px-4 py-3 font-medium">Quality</th>
                     <th className="px-4 py-3 font-medium">Relevance</th>
                     <th className="px-4 py-3 font-medium">Intent</th>
                     <th className="px-4 py-3 font-medium">Qualification</th>
+                    <th className="px-4 py-3 font-medium">Last Verified</th>
                     <th className="px-4 py-3 font-medium">Status</th>
                   </tr>
                 </thead>
@@ -502,11 +506,14 @@ export function LeadsPage() {
                         <td className="px-4 py-3 text-ink-600">
                           {[lead.city, lead.state].filter(Boolean).join(', ') || '—'}
                         </td>
+                        <td className="px-4 py-3 text-ink-700">
+                          {lead.trustScore != null ? `${lead.trustScore}` : '—'}
+                        </td>
                         <td className="px-4 py-3">
                           <div className="flex flex-col gap-1">
                             <VerificationStatusBadge status={lead.verificationStatus} />
                             <span className="text-xs text-ink-500">
-                              {meta?.score != null ? `${meta.score}/100` : '—'}
+                              {meta?.score != null ? `conf ${meta.score}/100` : '—'}
                             </span>
                           </div>
                         </td>
@@ -524,6 +531,11 @@ export function LeadsPage() {
                         </td>
                         <td className="px-4 py-3">
                           <QualificationStatusBadge status={lead.qualificationStatus} />
+                        </td>
+                        <td className="px-4 py-3 text-ink-500 text-xs">
+                          {lead.lastVerifiedAt
+                            ? new Date(lead.lastVerifiedAt).toLocaleDateString()
+                            : '—'}
                         </td>
                         <td className="px-4 py-3">
                           <LeadStatusBadge status={lead.status} />

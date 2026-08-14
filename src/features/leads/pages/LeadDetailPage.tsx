@@ -150,6 +150,16 @@ export function LeadDetailPage() {
               <Field label="Status" value={lead.status} />
               <Field label="Verification" value={lead.verificationStatus.replace(/_/g, ' ')} />
               <Field
+                label="Trust score"
+                value={
+                  lead.trustScore != null
+                    ? `${lead.trustScore}/100 (data reliability — not quality)`
+                    : verificationResult?.trustScore != null
+                      ? `${verificationResult.trustScore}/100`
+                      : '—'
+                }
+              />
+              <Field
                 label="Verification confidence"
                 value={
                   verificationResult?.confidenceScore != null

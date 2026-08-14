@@ -21,6 +21,12 @@ import {
 import { verificationRuleEngine } from '@/services/verification/verificationRuleEngine'
 import { verificationScoreService } from '@/services/verification/verificationScoreService'
 import { verificationCreditService } from '@/services/verification/verificationCreditService'
+import { trustScoreService } from '@/services/verification/trustScoreService'
+import { verificationPolicyService } from '@/services/verification/verificationPolicyService'
+import { verificationReviewService } from '@/services/verification/verificationReviewService'
+import { verificationProviderRegistry } from '@/services/verification/verificationProviderRegistry'
+import { deliveryPolicyService } from '@/services/verification/deliveryPolicyService'
+import { dataQualityReportService } from '@/services/verification/dataQualityReportService'
 import { aiQualificationService } from '@/services/ai/aiQualificationService'
 import { qualificationCreditService } from '@/services/ai/qualificationCreditService'
 import { leadScoringService } from '@/services/scoring/leadScoringService'
@@ -119,6 +125,12 @@ export const services = {
   verificationRules: verificationRuleEngine,
   verificationScore: verificationScoreService,
   verificationCredits: verificationCreditService,
+  trustScore: trustScoreService,
+  verificationPolicies: verificationPolicyService,
+  verificationReviews: verificationReviewService,
+  verificationProviders: verificationProviderRegistry,
+  deliveryPolicy: deliveryPolicyService,
+  dataQuality: dataQualityReportService,
   qualification: aiQualificationService,
   qualificationCredits: qualificationCreditService,
   scoring: leadScoringService,

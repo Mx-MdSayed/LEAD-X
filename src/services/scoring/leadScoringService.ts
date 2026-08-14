@@ -64,7 +64,8 @@ export const leadScoringService = {
     if (verification.status === 'verified') return 80
     if (verification.status === 'partially_verified') return 55
     if (verification.status === 'failed') return 15
-    if (verification.status === 'unavailable') return null
+    if (verification.status === 'unavailable' || verification.status === 'unverifiable')
+      return null
     return null
   },
 

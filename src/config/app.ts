@@ -10,6 +10,7 @@ export const CUSTOMER_NAV = [
   { label: 'Businesses', path: '/app/businesses', icon: 'Building2' },
   { label: 'Campaigns', path: '/app/campaigns', icon: 'Target' },
   { label: 'Leads', path: '/app/leads', icon: 'Users' },
+  { label: 'Verification', path: '/app/verification', icon: 'ShieldCheck' },
   { label: 'Saved Leads', path: '/app/saved-leads', icon: 'Bookmark' },
   { label: 'Analytics', path: '/app/analytics', icon: 'BarChart3' },
   { label: 'Team', path: '/app/team', icon: 'UserPlus' },
