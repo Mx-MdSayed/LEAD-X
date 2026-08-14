@@ -347,6 +347,32 @@ Implemented on top of Prompt 07:
 
 ---
 
+## Prompt 09 — Multi-Tenant + Multi-Business + Multi-Campaign Management
+
+Implemented on top of Prompt 08:
+
+- Multi-business per tenant with slug, pause/archive/restore, soft-delete foundation, onboarding progress
+- Configurable business types (`src/config/businessTypes.ts`) + separate industry
+- `business_offerings`, `business_members`, `lead_campaigns` (shared master lead + campaign-specific quality)
+- Cross-business lead sharing **disabled** by default
+- Business switcher + dashboard business filter (All / specific)
+- Business detail analytics, settings (`/app/businesses/:id/settings`), create/list search/sort
+- Campaign create inherits business campaign defaults; archive business pauses/archives campaigns
+- Scheduler skips `BUSINESS_INACTIVE` when business paused/archived
+- Credit ledger attribution via `businessId` (+ campaignId)
+- `permissionService.canAccessBusiness` / campaign / lead; RLS policies in `docs/schema-prompt09.sql`
+- Tenant aggregation via `analyticsService`
+- Tests: `src/tests/prompt09.test.ts` (full suite Prompt 02–09)
+
+### Intentionally deferred (Prompt 10+)
+
+- Full per-business RBAC UI for assigning every tenant member
+- Production Postgres RLS session wiring (`SET LOCAL app.tenant_id`)
+- Advanced multi-campaign lead merge UX
+- Outreach / conversion CRM
+
+---
+
 ## License
 
 Proprietary — LeadX

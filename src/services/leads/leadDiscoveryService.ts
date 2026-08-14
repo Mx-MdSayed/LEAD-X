@@ -24,6 +24,7 @@ import { leadDiscoveryRateLimiter } from './leadDiscoveryRateLimiter'
 import { creditCheckService } from '@/services/credits/creditCheckService'
 import { getLeadDataProvider } from './providerFactory'
 import { isSameTimezoneDay } from '@/lib/timezone'
+import { permissionService } from '@/services/permissions/permissionService'
 
 function requireCampaignForDiscovery(
   ctx: { tenant: { id: string } },
@@ -577,8 +578,14 @@ export const leadService = {
     requirePermission(ctx, 'lead.view')
     let rows = seedData.leads.filter((l) => l.tenantId === ctx.tenant.id)
 
+    // Never expose leads for businesses the user cannot access
+    rows = rows.filter((l) => permissionService.canAccessBusiness(l.businessId))
+
     if (filters.businessId) {
       requireTenantBusiness(ctx, filters.businessId, { allowArchived: true })
+      if (!permissionService.canAccessBusiness(filters.businessId)) {
+        throw new AppError('Business not found', { code: 'not_found', status: 404 })
+      }
       rows = rows.filter((l) => l.businessId === filters.businessId)
     }
     if (filters.campaignId) {

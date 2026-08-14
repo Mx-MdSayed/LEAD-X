@@ -6,6 +6,7 @@ import { Button, Card, CardBody, Input, Textarea, useToast } from '@/components/
 import { useAuth } from '@/hooks/useAuth'
 import { toUserSafeError } from '@/lib/errors'
 import type { CreateBusinessInput } from '@/types'
+import { BUSINESS_TYPE_OPTIONS } from '@/config/businessTypes'
 
 type FormValues = {
   name: string
@@ -104,11 +105,23 @@ export function BusinessCreatePage() {
                 error={errors.name?.message}
                 {...register('name', { required: 'Required' })}
               />
-              <Input
-                label="Business type *"
-                error={errors.businessType?.message}
-                {...register('businessType', { required: 'Required' })}
-              />
+              <label className="block space-y-1.5 text-sm">
+                <span className="font-medium text-ink-700">Business type *</span>
+                <select
+                  className="h-10 w-full rounded-lg border border-ink-200 px-3 text-sm"
+                  {...register('businessType', { required: 'Required' })}
+                  defaultValue="DISTRIBUTOR"
+                >
+                  {BUSINESS_TYPE_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                {errors.businessType?.message ? (
+                  <span className="text-xs text-rose-600">{errors.businessType.message}</span>
+                ) : null}
+              </label>
               <Input
                 label="Industry *"
                 error={errors.industry?.message}

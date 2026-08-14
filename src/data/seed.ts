@@ -216,14 +216,18 @@ export const seedData = {
       id: 'biz_real_estate',
       tenantId: 'tenant_demo',
       name: 'ABC Real Estate',
-      businessType: 'Brokerage',
-      industry: 'Real Estate',
+      slug: 'abc-real-estate',
+      businessType: 'REAL_ESTATE',
+      businessTypeCustom: null,
+      industry: 'Residential Property',
       description: 'Residential and commercial property services in Kolkata.',
       products: ['Apartments', 'Plots'],
       services: ['Buyer advisory', 'Dealer network'],
       website: 'https://example.com/abc-real-estate',
       email: 'hello@abcrealestate.example',
       phone: '+91 90000 11111',
+      contactEmail: 'hello@abcrealestate.example',
+      contactPhone: '+91 90000 11111',
       address: 'Park Street',
       city: 'Kolkata',
       state: 'West Bengal',
@@ -233,6 +237,18 @@ export const seedData = {
       logoUrl: null,
       status: 'active',
       archivedAt: null,
+      deletedAt: null,
+      onboarding: {
+        profileCompleted: true,
+        offeringsAdded: true,
+        campaignCreated: true,
+        campaignActivated: true,
+      },
+      campaignDefaults: {
+        timezone: 'Asia/Kolkata',
+        defaultDailyLeadLimit: 20,
+        defaultNotificationEnabled: true,
+      },
       createdAt: now,
       updatedAt: now,
     },
@@ -240,7 +256,9 @@ export const seedData = {
       id: 'biz_cosmetics',
       tenantId: 'tenant_demo',
       name: 'ABC Cosmetics',
-      businessType: 'Brand / Distribution',
+      slug: 'abc-cosmetics',
+      businessType: 'DISTRIBUTOR',
+      businessTypeCustom: null,
       industry: 'Cosmetics',
       description: 'Beauty products distribution across East India.',
       products: ['Skincare', 'Haircare'],
@@ -248,6 +266,8 @@ export const seedData = {
       website: 'https://example.com/abc-cosmetics',
       email: 'trade@abccosmetics.example',
       phone: '+91 90000 22222',
+      contactEmail: 'trade@abccosmetics.example',
+      contactPhone: '+91 90000 22222',
       address: 'Salt Lake',
       city: 'Kolkata',
       state: 'West Bengal',
@@ -257,6 +277,18 @@ export const seedData = {
       logoUrl: null,
       status: 'active',
       archivedAt: null,
+      deletedAt: null,
+      onboarding: {
+        profileCompleted: true,
+        offeringsAdded: true,
+        campaignCreated: true,
+        campaignActivated: true,
+      },
+      campaignDefaults: {
+        timezone: 'Asia/Kolkata',
+        defaultDailyLeadLimit: 15,
+        defaultNotificationEnabled: true,
+      },
       createdAt: now,
       updatedAt: now,
     },
@@ -264,14 +296,18 @@ export const seedData = {
       id: 'biz_it',
       tenantId: 'tenant_demo',
       name: 'ABC IT Services',
-      businessType: 'Services',
-      industry: 'IT / Software',
+      slug: 'abc-it-services',
+      businessType: 'SERVICE_BUSINESS',
+      businessTypeCustom: null,
+      industry: 'Digital Marketing / Software',
       description: 'Website and software development for SMEs.',
       products: [],
       services: ['Website development', 'CRM setup'],
       website: 'https://example.com/abc-it',
       email: 'sales@abcit.example',
       phone: '+91 90000 33333',
+      contactEmail: 'sales@abcit.example',
+      contactPhone: '+91 90000 33333',
       address: 'Sector V',
       city: 'Kolkata',
       state: 'West Bengal',
@@ -281,6 +317,18 @@ export const seedData = {
       logoUrl: null,
       status: 'active',
       archivedAt: null,
+      deletedAt: null,
+      onboarding: {
+        profileCompleted: true,
+        offeringsAdded: true,
+        campaignCreated: false,
+        campaignActivated: false,
+      },
+      campaignDefaults: {
+        timezone: 'Asia/Kolkata',
+        defaultDailyLeadLimit: 10,
+        defaultNotificationEnabled: true,
+      },
       createdAt: now,
       updatedAt: now,
     },
@@ -288,7 +336,9 @@ export const seedData = {
       id: 'biz_other_secret',
       tenantId: 'tenant_other',
       name: 'Other Co Private Biz',
-      businessType: 'Services',
+      slug: 'other-co-private',
+      businessType: 'CONSULTING',
+      businessTypeCustom: null,
       industry: 'Consulting',
       description: 'Isolated tenant business — must never leak to demo tenant.',
       products: [],
@@ -296,6 +346,8 @@ export const seedData = {
       website: null,
       email: null,
       phone: null,
+      contactEmail: null,
+      contactPhone: null,
       address: null,
       city: 'Mumbai',
       state: 'Maharashtra',
@@ -305,6 +357,18 @@ export const seedData = {
       logoUrl: null,
       status: 'active',
       archivedAt: null,
+      deletedAt: null,
+      onboarding: {
+        profileCompleted: true,
+        offeringsAdded: false,
+        campaignCreated: true,
+        campaignActivated: true,
+      },
+      campaignDefaults: {
+        timezone: 'Asia/Kolkata',
+        defaultDailyLeadLimit: 5,
+        defaultNotificationEnabled: false,
+      },
       createdAt: now,
       updatedAt: now,
     },
@@ -734,6 +798,10 @@ export const seedData = {
     },
   ] as CreditAccount[],
 
+  businessOfferings: [] as import('@/types').BusinessOffering[],
+  businessMembers: [] as import('@/types').BusinessMember[],
+  leadCampaigns: [] as import('@/types').LeadCampaign[],
+
   creditTransactions: [] as CreditTransaction[],
 
   payments: [] as import('@/types').Payment[],
@@ -781,3 +849,72 @@ export function slugify(value: string): string {
     .replace(/^-|-$/g, '')
     .slice(0, 60)
 }
+
+/** Prompt 09 — bootstrap lead_campaigns from 1:1 lead.campaignId (idempotent). */
+export function bootstrapLeadCampaignLinks(): number {
+  if (!seedData.leadCampaigns) seedData.leadCampaigns = []
+  let created = 0
+  for (const lead of seedData.leads) {
+    if (!lead.campaignId) continue
+    const exists = seedData.leadCampaigns.some(
+      (lc) => lc.leadId === lead.id && lc.campaignId === lead.campaignId,
+    )
+    if (exists) continue
+    seedData.leadCampaigns.push({
+      id: `lc_seed_${lead.id}`,
+      tenantId: lead.tenantId,
+      businessId: lead.businessId,
+      leadId: lead.id,
+      campaignId: lead.campaignId,
+      firstDiscoveredAt: lead.createdAt,
+      lastSeenAt: lead.updatedAt,
+      qualificationStatus:
+        (lead as { qualificationStatus?: string | null }).qualificationStatus ?? null,
+      qualityScore: (lead as { qualityScore?: number | null }).qualityScore ?? null,
+      deliveryStatus: null,
+      verificationStatus: lead.verificationStatus ?? null,
+      createdAt: lead.createdAt,
+      updatedAt: lead.updatedAt,
+    })
+    created += 1
+  }
+  // Seed offerings from products/services if empty
+  if (!seedData.businessOfferings) seedData.businessOfferings = []
+  if (seedData.businessOfferings.length === 0) {
+    for (const b of seedData.businesses) {
+      for (const name of b.products ?? []) {
+        seedData.businessOfferings.push({
+          id: `bo_seed_${b.id}_p_${name}`,
+          tenantId: b.tenantId,
+          businessId: b.id,
+          type: 'PRODUCT',
+          name,
+          description: '',
+          category: null,
+          keywords: [],
+          active: true,
+          createdAt: b.createdAt,
+          updatedAt: b.updatedAt,
+        })
+      }
+      for (const name of b.services ?? []) {
+        seedData.businessOfferings.push({
+          id: `bo_seed_${b.id}_s_${name}`,
+          tenantId: b.tenantId,
+          businessId: b.id,
+          type: 'SERVICE',
+          name,
+          description: '',
+          category: null,
+          keywords: [],
+          active: true,
+          createdAt: b.createdAt,
+          updatedAt: b.updatedAt,
+        })
+      }
+    }
+  }
+  return created
+}
+
+bootstrapLeadCampaignLinks()
