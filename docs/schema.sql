@@ -90,21 +90,14 @@ CREATE TABLE IF NOT EXISTS campaigns (
   tenant_id UUID NOT NULL REFERENCES tenants(id),
   business_id UUID NOT NULL REFERENCES businesses(id),
   name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
   natural_language_requirement TEXT NOT NULL,
-  target_industry TEXT,
-  target_business_type TEXT,
-  target_lead_type TEXT,
-  product TEXT,
-  service TEXT,
-  locations TEXT[] NOT NULL DEFAULT '{}',
-  keywords TEXT[] NOT NULL DEFAULT '{}',
-  excluded_keywords TEXT[] NOT NULL DEFAULT '{}',
-  ideal_customer_profile TEXT,
-  qualification_criteria TEXT[] NOT NULL DEFAULT '{}',
-  discovery_criteria TEXT[] NOT NULL DEFAULT '{}',
-  daily_lead_preference INTEGER,
+  -- Full targeting lives in targeting JSONB + campaign_targeting_versions
+  targeting JSONB NOT NULL DEFAULT '{}',
   status TEXT NOT NULL,
+  priority TEXT NOT NULL DEFAULT 'normal',
   credits_used INTEGER NOT NULL DEFAULT 0,
+  credits_remaining_placeholder INTEGER,
   activated_at TIMESTAMPTZ,
   paused_at TIMESTAMPTZ,
   archived_at TIMESTAMPTZ,
@@ -121,14 +114,26 @@ CREATE TABLE IF NOT EXISTS campaign_targeting_versions (
   tenant_id UUID NOT NULL REFERENCES tenants(id),
   business_id UUID NOT NULL REFERENCES businesses(id),
   version INTEGER NOT NULL,
-  targeting JSONB NOT NULL,
+  targeting_snapshot JSONB NOT NULL,
   natural_language_requirement TEXT NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('ai', 'manual', 'ai_refined')),
   created_by UUID NOT NULL REFERENCES users(id),
   note TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (campaign_id, version)
 );
+
+CREATE TABLE IF NOT EXISTS campaign_activities (
+  id UUID PRIMARY KEY,
+  campaign_id UUID NOT NULL REFERENCES campaigns(id),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  business_id UUID NOT NULL REFERENCES businesses(id),
+  actor_user_id UUID REFERENCES users(id),
+  type TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_campaign_activities_campaign ON campaign_activities(campaign_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS leads (
   id UUID PRIMARY KEY,

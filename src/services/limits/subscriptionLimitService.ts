@@ -46,7 +46,8 @@ export const subscriptionLimitService = {
         allowed: false,
         limit,
         current,
-        reason: `Your ${plan.name} plan allows ${limit} active campaign${limit === 1 ? '' : 's'}.`,
+        reason:
+          "You've reached your active campaign limit. Upgrade your plan or pause an existing campaign.",
       }
     }
     return { allowed: true, limit, current }

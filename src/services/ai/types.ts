@@ -1,11 +1,27 @@
-import type { Campaign, CampaignTargeting } from '@/types'
+import type { BusinessProfile, Campaign, CampaignAnalysis, CampaignTargeting } from '@/types'
 
+export interface AnalyzeRequirementInput {
+  businessProfile: Pick<
+    BusinessProfile,
+    'name' | 'industry' | 'businessType' | 'description' | 'products' | 'services' | 'targetMarket' | 'city' | 'state' | 'country'
+  >
+  naturalLanguageRequirement: string
+}
+
+export interface RefineCampaignInput {
+  businessProfile: AnalyzeRequirementInput['businessProfile']
+  naturalLanguageRequirement: string
+  currentAnalysis: CampaignAnalysis
+  feedback?: string
+}
+
+/** Legacy helpers retained for scoring/classification stubs */
 export interface CampaignRequirementAnalysis {
   summary: string
   suggestedIndustries: string[]
   suggestedLocations: string[]
   suggestedLeadTypes: string[]
-  confidence: number
+  confidence: number | null
 }
 
 export interface IdealCustomerProfileResult {
@@ -19,7 +35,7 @@ export interface QualificationCriteriaResult {
 
 export interface LeadClassificationResult {
   relevant: boolean
-  confidence: number
+  confidence: number | null
   rationale: string
 }
 
@@ -36,32 +52,24 @@ export interface LeadScoringResult {
   }>
 }
 
-export interface CampaignRefinementSuggestion {
-  suggestions: string[]
-  updatedKeywords: string[]
-}
-
 export interface AIProvider {
-  analyzeCampaignRequirement(requirement: string): Promise<CampaignRequirementAnalysis>
-  generateTargeting(requirement: string): Promise<Partial<CampaignTargeting>>
-  generateICP(input: {
+  analyzeCampaignRequirement(input: AnalyzeRequirementInput): Promise<CampaignAnalysis>
+  refineCampaign(input: RefineCampaignInput): Promise<CampaignAnalysis>
+  generateTargeting?(requirement: string): Promise<Partial<CampaignTargeting>>
+  generateICP?(input: {
     requirement: string
     businessContext?: string
   }): Promise<IdealCustomerProfileResult>
-  generateQualificationCriteria(input: {
+  generateQualificationCriteria?(input: {
     requirement: string
     targeting?: Partial<CampaignTargeting>
   }): Promise<QualificationCriteriaResult>
-  classifyLead(input: {
-    campaign: Pick<Campaign, 'name' | 'naturalLanguageRequirement' | 'keywords' | 'locations'>
+  classifyLead?(input: {
+    campaign: Pick<Campaign, 'name' | 'naturalLanguageRequirement'>
     leadSummary: string
   }): Promise<LeadClassificationResult>
-  scoreLead(input: {
-    campaign: Pick<Campaign, 'name' | 'naturalLanguageRequirement' | 'keywords' | 'locations'>
+  scoreLead?(input: {
+    campaign: Pick<Campaign, 'name' | 'naturalLanguageRequirement'>
     leadSummary: string
   }): Promise<LeadScoringResult>
-  refineCampaign(input: {
-    campaign: Pick<Campaign, 'name' | 'naturalLanguageRequirement' | 'keywords'>
-    feedback: string
-  }): Promise<CampaignRefinementSuggestion>
 }

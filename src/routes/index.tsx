@@ -78,6 +78,11 @@ const CampaignDetailPage = lazy(() =>
     default: m.CampaignDetailPage,
   })),
 )
+const CampaignEditPage = lazy(() =>
+  import('@/features/campaigns/pages/CampaignEditPage').then((m) => ({
+    default: m.CampaignEditPage,
+  })),
+)
 const LeadsPage = lazy(() =>
   import('@/features/leads/pages/LeadsPage').then((m) => ({ default: m.LeadsPage })),
 )
@@ -180,6 +185,7 @@ export function AppRouter() {
             <Route path="campaigns" element={<Lazy><CampaignsPage /></Lazy>} />
             <Route path="campaigns/new" element={<Lazy><CampaignCreatePage /></Lazy>} />
             <Route path="campaigns/:campaignId" element={<Lazy><CampaignDetailPage /></Lazy>} />
+            <Route path="campaigns/:campaignId/edit" element={<Lazy><CampaignEditPage /></Lazy>} />
             <Route path="leads" element={<Lazy><LeadsPage /></Lazy>} />
             <Route path="leads/:leadId" element={<Lazy><LeadDetailPage /></Lazy>} />
             <Route path="saved-leads" element={<Lazy><SavedLeadsPage /></Lazy>} />

@@ -44,7 +44,7 @@ Open [http://localhost:5173](http://localhost:5173).
 - Email: `demo@leadx.app`
 - Password: `password`
 
-Development auth auto-hydrates a demo session when none exists so the app shell is easy to explore.
+Development auth does **not** auto-login. Use the demo accounts below.
 
 ### Scripts
 
@@ -55,6 +55,7 @@ Development auth auto-hydrates a demo session when none exists so the app shell 
 | `npm run preview` | Preview production build |
 | `npm run typecheck` | TypeScript only |
 | `npm run lint` | Oxlint |
+| `npm test` | Vitest (Prompt 02 + 03) |
 
 ---
 
@@ -183,6 +184,33 @@ Implemented on top of Prompt 01:
 | `manager@leadx.app` | `password` | MANAGER |
 | `sales@leadx.app` | `password` | SALES_EXECUTIVE |
 | `other@leadx.app` | `password` | OWNER of isolated tenant |
+
+---
+
+## Prompt 03 — AI Campaign Builder + Targeting Engine
+
+Implemented on top of Prompt 02:
+
+- Multi-step AI Campaign Builder at `/app/campaigns/new` (business → requirement → AI → targeting → settings → preview)
+- Natural-language requirement analysis via `aiCampaignBuilderService`
+- AI provider abstraction: `MockAIProvider` (dev) + `OpenAIProvider` adapter (structured schema; safe fail in production without server key)
+- Editable targeting: lead types, business types, industries, multi-location, keywords, exclusions, ICP, qualification
+- Manual campaign creation path when AI is unavailable
+- Campaign lifecycle: draft, activate, pause, resume, duplicate, archive, restore
+- `campaign_targeting_versions` history (`ai` / `manual` / `ai_refined`) — versions never deleted
+- Campaign list + detail tabs (Overview / Targeting functional; Leads / Analytics empty until Prompt 04+)
+- Server-side campaign limit checks via `subscriptionLimitService.canCreateCampaign()`
+- Credit usage placeholders only — no frontend deduction
+- Tenant isolation and permission checks on every campaign mutation
+- Tests: `npm test` (Prompt 02 + Prompt 03 suites)
+
+### Intentionally deferred (Prompt 04+)
+
+- Real lead discovery / scraping / paid lead-data APIs
+- Credit deduction for discovery jobs
+- Payment gateway
+- Lead verification pipeline depth
+- Campaign analytics charts
 
 ---
 

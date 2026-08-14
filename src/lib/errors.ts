@@ -47,6 +47,10 @@ function humanizeCode(code: string): string {
       return 'Business archived'
     case 'session_expired':
       return 'Session expired'
+    case 'campaign_limit':
+      return 'Campaign limit reached'
+    case 'ai_unavailable':
+      return 'AI unavailable'
     default:
       return 'Error'
   }

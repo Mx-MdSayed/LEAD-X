@@ -92,7 +92,9 @@ export function DashboardPage() {
                     >
                       {campaign.name}
                     </Link>
-                    <p className="truncate text-ink-500">{campaign.locations.join(', ') || 'No locations'}</p>
+                    <p className="truncate text-ink-500">
+                      {campaign.targeting.locations.join(', ') || 'No locations'}
+                    </p>
                   </div>
                   <CampaignStatusBadge status={campaign.status} />
                 </li>

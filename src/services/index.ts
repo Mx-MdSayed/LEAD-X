@@ -2,6 +2,8 @@ import { env } from '@/config/env'
 import { authService } from '@/services/auth/authService'
 import type { AIProvider } from '@/services/ai/types'
 import { MockAIProvider } from '@/services/ai/mock'
+import { OpenAIProvider } from '@/services/ai/openai'
+import { aiCampaignBuilderService } from '@/services/ai/aiCampaignBuilderService'
 import type { LeadDataProvider } from '@/services/leads/types'
 import { MockLeadDataProvider } from '@/services/leads/mock'
 import { MockVerificationProvider } from '@/services/verification/mock'
@@ -16,10 +18,12 @@ import { businessService } from '@/services/business/businessService'
 import { teamService } from '@/services/team/teamService'
 import { permissionService } from '@/services/permissions/permissionService'
 import { subscriptionLimitService } from '@/services/limits/subscriptionLimitService'
+import { campaignService } from '@/services/campaigns/campaignService'
 
 function createAIProvider(): AIProvider {
   switch (env.aiProvider) {
     case 'openai':
+      return new OpenAIProvider()
     case 'mock':
     default:
       return new MockAIProvider()
@@ -49,9 +53,11 @@ export const services = {
   auth: authService,
   tenant: tenantService,
   businesses: businessService,
+  campaigns: campaignService,
   team: teamService,
   permissions: permissionService,
   limits: subscriptionLimitService,
+  aiBuilder: aiCampaignBuilderService,
   ai: createAIProvider(),
   leads: createLeadProvider(),
   verification: new MockVerificationProvider(),
@@ -68,7 +74,9 @@ export {
   authService,
   tenantService,
   businessService,
+  campaignService,
   teamService,
   permissionService,
   subscriptionLimitService,
+  aiCampaignBuilderService,
 }
