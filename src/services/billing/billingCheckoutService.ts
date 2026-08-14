@@ -1,5 +1,5 @@
 import type { PlanId } from '@/config/plans'
-import { getPlanById } from '@/config/plans'
+import { getPlanById, normalizePlanId } from '@/config/plans'
 import { env } from '@/config/env'
 import { billingAdminConfig } from '@/config/billing'
 import { seedData } from '@/data/seed'
@@ -11,8 +11,7 @@ import {
 } from '@/services/session/context'
 import { AUDIT_ACTIONS } from '@/types'
 import type { Payment } from '@/types'
-import { MockPaymentProvider } from '@/services/payments/mock'
-import { RazorpayPaymentProvider } from '@/services/payments/razorpay'
+import { paymentProviderRegistry } from '@/services/payments/paymentProviderRegistry'
 import type { ExtendedPaymentProvider } from '@/services/payments/types'
 import { paymentWebhookService } from './paymentWebhookService'
 import { subscriptionBillingService } from './subscriptionBillingService'
@@ -28,14 +27,8 @@ function createProvider(): ExtendedPaymentProvider {
       status: 500,
     })
   }
-  switch (env.paymentProvider) {
-    case 'razorpay':
-      return new RazorpayPaymentProvider()
-    case 'stripe':
-    case 'mock':
-    default:
-      return new MockPaymentProvider()
-  }
+  const registered = paymentProviderRegistry.resolveDefault()
+  return registered.provider as ExtendedPaymentProvider
 }
 
 /**
@@ -56,11 +49,12 @@ export const billingCheckoutService = {
     ensurePayments()
     const ctx = requireAuthContext()
     requirePermission(ctx, 'subscription.manage')
-    const plan = getPlanById(planId)
-    if (plan.status !== 'active') {
+    const resolvedPlanId = normalizePlanId(planId)
+    const plan = getPlanById(resolvedPlanId)
+    if (plan.status !== 'active' || !plan.active) {
       throw new AppError('Plan is not available', { code: 'validation_failed', status: 400 })
     }
-    if (planId === 'trial') {
+    if (resolvedPlanId === 'trial') {
       throw new AppError('Trial is created at registration — choose a paid plan to convert.', {
         code: 'validation_failed',
         status: 400,
@@ -82,10 +76,12 @@ export const billingCheckoutService = {
       amount,
       currency: plan.currency,
       status: 'pending',
-      provider: env.paymentProvider === 'razorpay' ? 'razorpay' : 'mock',
+      provider: paymentProviderRegistry.resolveDefault().id,
       providerPaymentId: null,
+      providerOrderId: null,
       invoiceId: null,
-      planId,
+      planId: resolvedPlanId,
+      paymentType: 'subscription',
       paidAt: null,
       failureReason: null,
       createdAt: new Date().toISOString(),
@@ -97,7 +93,7 @@ export const billingCheckoutService = {
       tenantId: ctx.tenant.id,
       amount,
       currency: plan.currency,
-      planId,
+      planId: resolvedPlanId,
       customerId: customer.id,
       metadata: { paymentId: payment.id },
     })
@@ -105,9 +101,9 @@ export const billingCheckoutService = {
 
     const checkout = await provider.createCheckout({
       tenantId: ctx.tenant.id,
-      planId,
-      successUrl: `/checkout/${planId}/result?paymentId=${payment.id}`,
-      cancelUrl: `/checkout/${planId}?cancelled=1`,
+      planId: resolvedPlanId,
+      successUrl: `/checkout/${resolvedPlanId}/result?paymentId=${payment.id}`,
+      cancelUrl: `/checkout/${resolvedPlanId}?cancelled=1`,
     })
 
     seedData.auditLogs.unshift({
@@ -118,7 +114,7 @@ export const billingCheckoutService = {
       action: AUDIT_ACTIONS.CHECKOUT_STARTED,
       entityType: 'payment',
       entityId: payment.id,
-      metadata: { stage: 'checkout_started', planId, amount },
+      metadata: { stage: 'checkout_started', planId: resolvedPlanId, amount },
       timestamp: new Date().toISOString(),
       ipAddress: null,
     })
@@ -130,7 +126,7 @@ export const billingCheckoutService = {
       action: AUDIT_ACTIONS.PAYMENT_CREATED,
       entityType: 'payment',
       entityId: payment.id,
-      metadata: { planId, amount, provider: payment.provider },
+      metadata: { planId: resolvedPlanId, amount, provider: payment.provider },
       timestamp: new Date().toISOString(),
       ipAddress: null,
     })
@@ -141,7 +137,7 @@ export const billingCheckoutService = {
       checkoutUrl: checkout.url,
       amount,
       currency: plan.currency,
-      planId,
+      planId: resolvedPlanId,
       status: 'pending',
     }
   },

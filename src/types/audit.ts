@@ -74,6 +74,8 @@ export const AUDIT_ACTIONS = {
   SUBSCRIPTION_DOWNGRADED: 'billing.subscription_downgraded',
   SUBSCRIPTION_CANCELLED: 'billing.subscription_cancelled',
   CREDIT_TRANSACTION: 'credit.transaction',
+  ADMIN_PRICE_CHANGE: 'admin.price_change',
+  ADMIN_LIMIT_CHANGE: 'admin.limit_change',
   TEAM_INVITED: 'team.invited',
   TEAM_ROLE_CHANGED: 'team.role_changed',
   TEAM_MEMBER_SUSPENDED: 'team.member_suspended',

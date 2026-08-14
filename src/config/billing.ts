@@ -25,7 +25,13 @@ export const billingAdminConfig = {
   allowNegativeBalance: false,
   /** Mock provider only in non-production */
   allowMockPayments: true,
-}
+  /** Discount codes disabled in V1 unless explicitly enabled */
+  discountsEnabled: false,
+  /** Default tax rate foundation — null means tax not applied */
+  defaultTaxRate: null as number | null,
+  trialReminderDays: [7, 3, 1] as const,
+  invoiceNumberPrefix: 'LX',
+} as const
 
 export function getCreditCost(feature: CreditCostFeature): number {
   return creditCosts[feature]

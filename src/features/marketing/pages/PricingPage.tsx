@@ -25,7 +25,7 @@ export function PricingPage() {
         {plans.map((plan) => (
           <Card
             key={plan.id}
-            className={plan.id === 'growth' ? 'border-brand-300 ring-1 ring-brand-200' : ''}
+            className={plan.id === 'pro' ? 'border-brand-300 ring-1 ring-brand-200' : ''}
           >
             <CardBody className="flex h-full flex-col">
               <div className="mb-4">
@@ -50,13 +50,13 @@ export function PricingPage() {
               </ul>
               {session && can('subscription.manage') && plan.id !== 'trial' ? (
                 <Link to={`/checkout/${plan.id}`} className="mt-auto">
-                  <Button className="w-full" variant={plan.id === 'growth' ? 'primary' : 'outline'}>
+                  <Button className="w-full" variant={plan.id === 'pro' ? 'primary' : 'outline'}>
                     Choose {plan.name}
                   </Button>
                 </Link>
               ) : (
                 <Link to={session ? '/app/billing' : '/register'} className="mt-auto">
-                  <Button className="w-full" variant={plan.id === 'growth' ? 'primary' : 'outline'}>
+                  <Button className="w-full" variant={plan.id === 'pro' ? 'primary' : 'outline'}>
                     {session ? 'Manage billing' : `Choose ${plan.name}`}
                   </Button>
                 </Link>

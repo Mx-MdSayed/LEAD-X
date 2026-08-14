@@ -13,6 +13,15 @@ export const NOTIFICATION_TYPES = {
   CREDIT_LOW: 'credit_low',
   CREDITS_EXHAUSTED: 'credits_exhausted',
   VERIFICATION_COMPLETED: 'verification_completed',
+  PAYMENT_SUCCESSFUL: 'payment_successful',
+  PAYMENT_FAILED: 'payment_failed',
+  SUBSCRIPTION_ACTIVATED: 'subscription_activated',
+  SUBSCRIPTION_RENEWED: 'subscription_renewed',
+  TRIAL_ENDING: 'trial_ending',
+  SUBSCRIPTION_ENDING: 'subscription_ending',
+  PLAN_UPGRADED: 'plan_upgraded',
+  PLAN_DOWNGRADED: 'plan_downgraded',
+  CANCELLATION_CONFIRMED: 'cancellation_confirmed',
   SYSTEM: 'system',
 } as const
 

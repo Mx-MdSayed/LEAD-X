@@ -45,9 +45,11 @@ import { leadDeliveryService } from '@/services/delivery/leadDeliveryService'
 import { notificationService } from '@/services/notifications/notificationService'
 import { creditService } from '@/services/credits/creditService'
 import { planLimitService } from '@/services/limits/planLimitService'
+import { usageService } from '@/services/billing/usageService'
 import { subscriptionBillingService } from '@/services/billing/subscriptionBillingService'
 import { billingCheckoutService } from '@/services/billing/billingCheckoutService'
 import { paymentWebhookService } from '@/services/billing/paymentWebhookService'
+import { paymentProviderRegistry } from '@/services/payments/paymentProviderRegistry'
 import { MockCreditService } from '@/services/credits/mock'
 import {
   creditCheckService,
@@ -155,9 +157,11 @@ export const services = {
   notificationService,
   creditService,
   planLimits: planLimitService,
+  usage: usageService,
   billing: subscriptionBillingService,
   checkout: billingCheckoutService,
   paymentWebhooks: paymentWebhookService,
+  paymentProviders: paymentProviderRegistry,
   credits: creditService,
   /** @deprecated prefer creditService */
   creditsLegacy: new MockCreditService(),

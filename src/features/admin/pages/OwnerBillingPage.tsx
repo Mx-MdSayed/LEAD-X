@@ -53,17 +53,31 @@ export function OwnerBillingPage() {
         <Metric label="Trial users" value={String(metrics?.trialUsers ?? 0)} />
         <Metric label="Paid users" value={String(metrics?.paidUsers ?? 0)} />
         <Metric label="MRR" value={formatPrice(metrics?.mrr ?? 0)} />
+        <Metric label="Estimated ARR" value={formatPrice(metrics?.estimatedArr ?? 0)} />
         <Metric label="Monthly revenue" value={formatPrice(metrics?.monthlyRevenue ?? 0)} />
+        <Metric label="Past due" value={String(metrics?.pastDueUsers ?? 0)} />
         <Metric label="New subscriptions" value={String(metrics?.newSubscriptionsThisPeriod ?? 0)} />
         <Metric label="Cancellations" value={String(metrics?.cancellationsThisPeriod ?? 0)} />
         <Metric label="Failed payments" value={String(metrics?.failedPayments ?? 0)} />
         <Metric label="Refunds" value={formatPrice(metrics?.refunds ?? 0)} />
+        <Metric
+          label="Trial conversion"
+          value={
+            metrics?.trialConversionRate == null
+              ? 'n/a'
+              : `${metrics.trialConversionRate}%`
+          }
+        />
       </div>
       <Card className="mt-4">
         <CardBody className="text-sm text-ink-600">
-          MRR is calculated dynamically from active recurring subscriptions only. One-time payments
-          are not counted as MRR. Plan prices come from configuration — never hard-coded in this
-          dashboard.
+          MRR is calculated dynamically from active recurring subscriptions only. Estimated ARR =
+          MRR × 12. One-time refunds are not counted as MRR. Plan prices come from configuration —
+          never hard-coded in this dashboard. See{' '}
+          <a className="text-brand-700 hover:underline" href="/admin/revenue">
+            Revenue
+          </a>{' '}
+          for plan breakdown and reconciliation.
         </CardBody>
       </Card>
     </div>

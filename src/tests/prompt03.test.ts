@@ -270,7 +270,7 @@ describe('SECURITY + LIMITS', () => {
     const sub = seedData.subscriptions.find((s) => s.tenantId === 'tenant_demo')!
     const previousPlan = sub.planId
     // Use a capped plan so limit is numeric (enterprise may be unlimited)
-    sub.planId = 'growth'
+    sub.planId = 'pro'
     const before = await subscriptionLimitService.canCreateCampaign('tenant_demo')
     // Ensure at least one active exists from seed (may have been mutated by prior tests)
     const actives = seedData.campaigns.filter(

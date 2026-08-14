@@ -131,6 +131,11 @@ const BillingPage = lazy(() =>
     default: m.BillingPage,
   })),
 )
+const BillingUsagePage = lazy(() =>
+  import('@/features/subscription/pages/BillingUsagePage').then((m) => ({
+    default: m.BillingUsagePage,
+  })),
+)
 const CheckoutPage = lazy(() =>
   import('@/features/subscription/pages/CheckoutPage').then((m) => ({
     default: m.CheckoutPage,
@@ -144,6 +149,16 @@ const CheckoutResultPage = lazy(() =>
 const OwnerBillingPage = lazy(() =>
   import('@/features/admin/pages/OwnerBillingPage').then((m) => ({
     default: m.OwnerBillingPage,
+  })),
+)
+const OwnerRevenuePage = lazy(() =>
+  import('@/features/admin/pages/OwnerRevenuePage').then((m) => ({
+    default: m.OwnerRevenuePage,
+  })),
+)
+const OwnerCustomersPage = lazy(() =>
+  import('@/features/admin/pages/OwnerCustomersPage').then((m) => ({
+    default: m.OwnerCustomersPage,
   })),
 )
 const OwnerDiscoveryPage = lazy(() =>
@@ -264,6 +279,7 @@ export function AppRouter() {
             <Route path="team" element={<Lazy><TeamPage /></Lazy>} />
             <Route path="subscription" element={<Lazy><SubscriptionPage /></Lazy>} />
             <Route path="billing" element={<Lazy><BillingPage /></Lazy>} />
+            <Route path="billing/usage" element={<Lazy><BillingUsagePage /></Lazy>} />
             <Route path="notifications" element={<Lazy><NotificationsPage /></Lazy>} />
             <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />
             <Route path="settings/profile" element={<Lazy><ProfileSettingsPage /></Lazy>} />
@@ -283,6 +299,9 @@ export function AppRouter() {
 
       <Route element={<RequireSuperAdmin />}>
         <Route path="/owner/billing" element={<Navigate to="/admin/billing" replace />} />
+        <Route path="/owner/revenue" element={<Navigate to="/admin/revenue" replace />} />
+        <Route path="/owner/customers" element={<Navigate to="/admin/customers" replace />} />
+        <Route path="/owner/plans" element={<Navigate to="/admin/plans" replace />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Lazy><AdminOverviewPage /></Lazy>} />
           <Route path="users" element={<Lazy><AdminUsersPage /></Lazy>} />
@@ -293,6 +312,8 @@ export function AppRouter() {
           <Route path="plans" element={<Lazy><AdminPlansPage /></Lazy>} />
           <Route path="credits" element={<Lazy><AdminCreditsPage /></Lazy>} />
           <Route path="billing" element={<Lazy><OwnerBillingPage /></Lazy>} />
+          <Route path="revenue" element={<Lazy><OwnerRevenuePage /></Lazy>} />
+          <Route path="customers" element={<Lazy><OwnerCustomersPage /></Lazy>} />
           <Route path="discovery" element={<Lazy><OwnerDiscoveryPage /></Lazy>} />
           <Route path="ai" element={<Lazy><OwnerAiPage /></Lazy>} />
           <Route path="automation" element={<Lazy><OwnerAutomationPage /></Lazy>} />
