@@ -94,6 +94,10 @@ function toLeadFromRaw(input: {
     status: 'discovered',
     verificationStatus: 'pending',
     qualityScore: null,
+    relevanceScore: null,
+    intentScore: null,
+    qualificationStatus: null,
+    qualityClassification: null,
     isSaved: false,
     followUpAt: null,
     isMock: input.raw.isMock || input.raw.source === 'MOCK_PROVIDER',
@@ -601,6 +605,23 @@ export const leadService = {
     if (filters.verificationStatus) {
       rows = rows.filter((l) => l.verificationStatus === filters.verificationStatus)
     }
+    if (filters.qualificationStatus) {
+      rows = rows.filter((l) => l.qualificationStatus === filters.qualificationStatus)
+    }
+    if (filters.qualityClassification) {
+      rows = rows.filter((l) => l.qualityClassification === filters.qualityClassification)
+    }
+    if (filters.qualityMin != null) {
+      rows = rows.filter((l) => l.qualityScore != null && l.qualityScore >= filters.qualityMin!)
+    }
+    if (filters.qualityMax != null) {
+      rows = rows.filter((l) => l.qualityScore != null && l.qualityScore <= filters.qualityMax!)
+    }
+    if (filters.relevanceMin != null) {
+      rows = rows.filter(
+        (l) => l.relevanceScore != null && l.relevanceScore >= filters.relevanceMin!,
+      )
+    }
     if (filters.source) {
       rows = rows.filter((l) =>
         l.sourceProvider.toLowerCase().includes(filters.source!.toLowerCase()),
@@ -618,7 +639,29 @@ export const leadService = {
       )
     }
 
-    return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    const sortBy = filters.sortBy ?? 'newest'
+    const verificationScore = (leadId: string) =>
+      seedData.leadVerificationResults.find((r) => r.leadId === leadId)?.confidenceScore ?? -1
+
+    rows = [...rows].sort((a, b) => {
+      switch (sortBy) {
+        case 'oldest':
+          return a.createdAt.localeCompare(b.createdAt)
+        case 'quality_desc':
+          return (b.qualityScore ?? -1) - (a.qualityScore ?? -1)
+        case 'quality_asc':
+          return (a.qualityScore ?? 999) - (b.qualityScore ?? 999)
+        case 'relevance_desc':
+          return (b.relevanceScore ?? -1) - (a.relevanceScore ?? -1)
+        case 'verification_desc':
+          return verificationScore(b.id) - verificationScore(a.id)
+        case 'newest':
+        default:
+          return b.createdAt.localeCompare(a.createdAt)
+      }
+    })
+
+    return rows
   },
 
   async getLead(leadId: string): Promise<Lead> {

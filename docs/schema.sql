@@ -161,6 +161,10 @@ CREATE TABLE IF NOT EXISTS leads (
   status TEXT NOT NULL,
   verification_status TEXT NOT NULL DEFAULT 'pending',
   quality_score NUMERIC,
+  relevance_score NUMERIC,
+  intent_score NUMERIC,
+  qualification_status TEXT,
+  quality_classification TEXT,
   is_saved BOOLEAN NOT NULL DEFAULT FALSE,
   follow_up_at TIMESTAMPTZ,
   is_mock BOOLEAN NOT NULL DEFAULT FALSE,
@@ -327,6 +331,45 @@ CREATE TABLE IF NOT EXISTS lead_scores (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_lead_scores_lead ON lead_scores(lead_id);
+
+CREATE TABLE IF NOT EXISTS lead_qualification_history (
+  id UUID PRIMARY KEY,
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  campaign_id UUID NOT NULL REFERENCES campaigns(id),
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  targeting_version_id UUID,
+  provider TEXT NOT NULL,
+  model TEXT,
+  prompt_version TEXT NOT NULL,
+  qualification_status TEXT NOT NULL,
+  relevance_score NUMERIC,
+  intent_score NUMERIC,
+  quality_score NUMERIC,
+  quality_classification TEXT,
+  matched_criteria JSONB NOT NULL DEFAULT '[]',
+  unmatched_criteria JSONB NOT NULL DEFAULT '[]',
+  positive_signals JSONB NOT NULL DEFAULT '[]',
+  negative_signals JSONB NOT NULL DEFAULT '[]',
+  unknown_signals JSONB NOT NULL DEFAULT '[]',
+  reasoning_summary TEXT NOT NULL,
+  recommendation TEXT,
+  confidence NUMERIC,
+  score_breakdown JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lead_qualification_history_lead ON lead_qualification_history(lead_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS lead_reviews (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  reviewer_id UUID NOT NULL REFERENCES users(id),
+  decision TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lead_reviews_lead ON lead_reviews(lead_id);
 
 CREATE TABLE IF NOT EXISTS lead_tags (
   id UUID PRIMARY KEY,

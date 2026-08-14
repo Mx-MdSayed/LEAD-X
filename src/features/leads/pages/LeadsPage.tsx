@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/common/PageHeader'
 import {
   LeadStatusBadge,
+  QualificationStatusBadge,
+  QualityClassificationBadge,
   VerificationStatusBadge,
 } from '@/components/common/StatusBadge'
 import {
@@ -15,6 +17,7 @@ import {
   LoadingState,
   useToast,
 } from '@/components/ui'
+import { QUALITY_SCORE_DISCLAIMER } from '@/features/leads/components/LeadQualificationPanel'
 import { useAuth } from '@/hooks/useAuth'
 import { services } from '@/services'
 import type { Lead, LeadListFilters } from '@/types'
@@ -39,10 +42,12 @@ export function LeadsPage() {
   const debouncedSearch = useDebounced(search)
   const [filters, setFilters] = useState<LeadListFilters>({
     businessId: activeBusiness?.id ?? null,
+    sortBy: 'newest',
   })
 
   const [selected, setSelected] = useState<string[]>([])
   const [verifying, setVerifying] = useState(false)
+  const [qualifying, setQualifying] = useState(false)
   const [resultMap, setResultMap] = useState<
     Record<string, { score: number | null; verifiedAt: string | null }>
   >({})
@@ -61,6 +66,25 @@ export function LeadsPage() {
     setFilters((f) => ({ ...f, businessId: activeBusiness?.id ?? null }))
   }, [activeBusiness?.id])
 
+  const reload = async () => {
+    const rows = await services.leadService.listLeads({
+      ...filters,
+      search: debouncedSearch || null,
+    })
+    setLeads(rows)
+    const map: Record<string, { score: number | null; verifiedAt: string | null }> = {}
+    await Promise.all(
+      rows.map(async (lead) => {
+        const result = await services.verificationQueue.getResult(lead.id)
+        map[lead.id] = {
+          score: result?.confidenceScore ?? null,
+          verifiedAt: result?.verifiedAt ?? null,
+        }
+      }),
+    )
+    setResultMap(map)
+  }
+
   useEffect(() => {
     if (!can('lead.view')) {
       setLoading(false)
@@ -69,22 +93,7 @@ export function LeadsPage() {
     void (async () => {
       setLoading(true)
       try {
-        const rows = await services.leadService.listLeads({
-          ...filters,
-          search: debouncedSearch || null,
-        })
-        setLeads(rows)
-        const map: Record<string, { score: number | null; verifiedAt: string | null }> = {}
-        await Promise.all(
-          rows.map(async (lead) => {
-            const result = await services.verificationQueue.getResult(lead.id)
-            map[lead.id] = {
-              score: result?.confidenceScore ?? null,
-              verifiedAt: result?.verifiedAt ?? null,
-            }
-          }),
-        )
-        setResultMap(map)
+        await reload()
       } catch (error) {
         const safe = toUserSafeError(error)
         push({ title: safe.title, description: safe.message, tone: 'error' })
@@ -92,6 +101,7 @@ export function LeadsPage() {
         setLoading(false)
       }
     })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters, debouncedSearch, can, push])
 
   const toggleSelect = (id: string) => {
@@ -105,17 +115,34 @@ export function LeadsPage() {
       await services.verificationQueue.enqueueSelected(selected)
       push({ title: 'Batch verification complete', tone: 'success' })
       setSelected([])
-      // reload
-      const rows = await services.leadService.listLeads({
-        ...filters,
-        search: debouncedSearch || null,
-      })
-      setLeads(rows)
+      await reload()
     } catch (error) {
       const safe = toUserSafeError(error)
       push({ title: safe.title, description: safe.message, tone: 'error' })
     } finally {
       setVerifying(false)
+    }
+  }
+
+  const qualifySelected = async () => {
+    if (!selected.length) return
+    setQualifying(true)
+    try {
+      const { results, failures } = await services.qualification.qualifyBatch(selected)
+      push({
+        title: `AI qualified ${results.length} lead(s)`,
+        description: failures.length
+          ? `${failures.length} failed — check permissions/credits.`
+          : undefined,
+        tone: failures.length ? 'error' : 'success',
+      })
+      setSelected([])
+      await reload()
+    } catch (error) {
+      const safe = toUserSafeError(error)
+      push({ title: safe.title, description: safe.message, tone: 'error' })
+    } finally {
+      setQualifying(false)
     }
   }
 
@@ -132,17 +159,26 @@ export function LeadsPage() {
     <div>
       <PageHeader
         title="Leads"
-        description="Discovered leads start unverified. Verification is evidence-based — never a conversion guarantee."
+        description="Discovery → verification → AI qualification. Scores are relevance/data-quality indicators — never conversion guarantees."
         actions={
           <div className="flex flex-wrap gap-2">
             {can('lead.verify') ? (
               <Button
                 variant="secondary"
-                disabled={!selected.length || verifying}
+                disabled={!selected.length || verifying || qualifying}
                 loading={verifying}
                 onClick={() => void verifySelected()}
               >
                 Verify Selected ({selected.length})
+              </Button>
+            ) : null}
+            {can('lead.qualify') ? (
+              <Button
+                disabled={!selected.length || verifying || qualifying}
+                loading={qualifying}
+                onClick={() => void qualifySelected()}
+              >
+                AI Qualify Selected ({selected.length})
               </Button>
             ) : null}
             <Button variant="outline" disabled>
@@ -151,6 +187,10 @@ export function LeadsPage() {
           </div>
         }
       />
+
+      <p className="mb-4 text-xs text-ink-500" title={QUALITY_SCORE_DISCLAIMER}>
+        {QUALITY_SCORE_DISCLAIMER}
+      </p>
 
       <Card className="mb-4">
         <CardBody className="grid gap-3 lg:grid-cols-4">
@@ -240,6 +280,94 @@ export function LeadsPage() {
               <option value="unavailable">Unable to verify</option>
             </select>
           </label>
+          <label className="block space-y-1.5 text-sm">
+            <span className="font-medium text-ink-700">Qualification</span>
+            <select
+              className="h-10 w-full rounded-lg border border-ink-200 px-3 text-sm"
+              value={filters.qualificationStatus ?? ''}
+              onChange={(e) =>
+                setFilters((f) => ({
+                  ...f,
+                  qualificationStatus: (e.target.value ||
+                    null) as LeadListFilters['qualificationStatus'],
+                }))
+              }
+            >
+              <option value="">All</option>
+              <option value="qualified">Qualified</option>
+              <option value="partially_qualified">Partially qualified</option>
+              <option value="unqualified">Unqualified</option>
+              <option value="insufficient_data">Insufficient data</option>
+              <option value="requires_review">Requires review</option>
+            </select>
+          </label>
+          <label className="block space-y-1.5 text-sm">
+            <span className="font-medium text-ink-700">Quality class</span>
+            <select
+              className="h-10 w-full rounded-lg border border-ink-200 px-3 text-sm"
+              value={filters.qualityClassification ?? ''}
+              onChange={(e) =>
+                setFilters((f) => ({
+                  ...f,
+                  qualityClassification: (e.target.value ||
+                    null) as LeadListFilters['qualityClassification'],
+                }))
+              }
+            >
+              <option value="">All</option>
+              <option value="excellent">Excellent</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+              <option value="very_low">Very low</option>
+              <option value="not_scored">Not scored</option>
+            </select>
+          </label>
+          <Input
+            label="Quality min"
+            type="number"
+            min={0}
+            max={100}
+            value={filters.qualityMin ?? ''}
+            onChange={(e) =>
+              setFilters((f) => ({
+                ...f,
+                qualityMin: e.target.value === '' ? null : Number(e.target.value),
+              }))
+            }
+          />
+          <Input
+            label="Relevance min"
+            type="number"
+            min={0}
+            max={100}
+            value={filters.relevanceMin ?? ''}
+            onChange={(e) =>
+              setFilters((f) => ({
+                ...f,
+                relevanceMin: e.target.value === '' ? null : Number(e.target.value),
+              }))
+            }
+          />
+          <label className="block space-y-1.5 text-sm">
+            <span className="font-medium text-ink-700">Sort</span>
+            <select
+              className="h-10 w-full rounded-lg border border-ink-200 px-3 text-sm"
+              value={filters.sortBy ?? 'newest'}
+              onChange={(e) =>
+                setFilters((f) => ({
+                  ...f,
+                  sortBy: (e.target.value || 'newest') as LeadListFilters['sortBy'],
+                }))
+              }
+            >
+              <option value="newest">Newest</option>
+              <option value="oldest">Oldest</option>
+              <option value="quality_desc">Quality: High → Low</option>
+              <option value="relevance_desc">Relevance: High → Low</option>
+              <option value="verification_desc">Verification: High → Low</option>
+            </select>
+          </label>
           <Input
             label="Source"
             value={filters.source ?? ''}
@@ -276,14 +404,13 @@ export function LeadsPage() {
                     </th>
                     <th className="px-4 py-3 font-medium">Business</th>
                     <th className="px-4 py-3 font-medium">Industry</th>
-                    <th className="px-4 py-3 font-medium">Type</th>
                     <th className="px-4 py-3 font-medium">Location</th>
-                    <th className="px-4 py-3 font-medium">Source</th>
                     <th className="px-4 py-3 font-medium">Verification</th>
-                    <th className="px-4 py-3 font-medium">Confidence</th>
-                    <th className="px-4 py-3 font-medium">Verified</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
                     <th className="px-4 py-3 font-medium">Quality</th>
+                    <th className="px-4 py-3 font-medium">Relevance</th>
+                    <th className="px-4 py-3 font-medium">Intent</th>
+                    <th className="px-4 py-3 font-medium">Qualification</th>
+                    <th className="px-4 py-3 font-medium">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -313,26 +440,35 @@ export function LeadsPage() {
                           ) : null}
                         </td>
                         <td className="px-4 py-3 text-ink-600">{lead.industry ?? '—'}</td>
-                        <td className="px-4 py-3 text-ink-600">{lead.businessType ?? '—'}</td>
                         <td className="px-4 py-3 text-ink-600">
                           {[lead.city, lead.state].filter(Boolean).join(', ') || '—'}
                         </td>
-                        <td className="px-4 py-3 text-ink-600">{lead.sourceProvider}</td>
                         <td className="px-4 py-3">
-                          <VerificationStatusBadge status={lead.verificationStatus} />
+                          <div className="flex flex-col gap-1">
+                            <VerificationStatusBadge status={lead.verificationStatus} />
+                            <span className="text-xs text-ink-500">
+                              {meta?.score != null ? `${meta.score}/100` : '—'}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <QualityClassificationBadge
+                            classification={lead.qualityClassification}
+                            score={lead.qualityScore}
+                          />
                         </td>
                         <td className="px-4 py-3 text-ink-600">
-                          {meta?.score != null ? `${meta.score}/100` : '—'}
+                          {lead.relevanceScore != null ? lead.relevanceScore : 'N/A'}
                         </td>
-                        <td className="px-4 py-3 text-ink-500">
-                          {meta?.verifiedAt
-                            ? new Date(meta.verifiedAt).toLocaleDateString()
-                            : '—'}
+                        <td className="px-4 py-3 text-ink-600">
+                          {lead.intentScore != null ? lead.intentScore : 'N/A'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <QualificationStatusBadge status={lead.qualificationStatus} />
                         </td>
                         <td className="px-4 py-3">
                           <LeadStatusBadge status={lead.status} />
                         </td>
-                        <td className="px-4 py-3 text-ink-500">Pending</td>
                       </tr>
                     )
                   })}
@@ -351,22 +487,28 @@ export function LeadsPage() {
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <LeadStatusBadge status={lead.status} />
                     <VerificationStatusBadge status={lead.verificationStatus} />
+                    <QualificationStatusBadge status={lead.qualificationStatus} />
+                    <QualityClassificationBadge
+                      classification={lead.qualityClassification}
+                      score={lead.qualityScore}
+                    />
                     {lead.isMock ? <Badge tone="warning">mock</Badge> : null}
                   </div>
                   <p className="mt-2 text-sm text-ink-500">
-                    {lead.sourceProvider} · Confidence:{' '}
+                    Relevance: {lead.relevanceScore ?? 'N/A'} · Intent:{' '}
+                    {lead.intentScore ?? 'N/A'} · Verification confidence:{' '}
                     {resultMap[lead.id]?.score != null
                       ? `${resultMap[lead.id]!.score}/100`
                       : '—'}
                   </p>
-                  {can('lead.verify') ? (
+                  {can('lead.verify') || can('lead.qualify') ? (
                     <label className="mt-2 flex items-center gap-2 text-sm text-ink-600">
                       <input
                         type="checkbox"
                         checked={selected.includes(lead.id)}
                         onChange={() => toggleSelect(lead.id)}
                       />
-                      Select for verification
+                      Select for batch actions
                     </label>
                   ) : null}
                 </CardBody>

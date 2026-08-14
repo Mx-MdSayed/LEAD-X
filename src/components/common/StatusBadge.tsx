@@ -1,5 +1,11 @@
 import { Badge } from '@/components/ui'
-import type { CampaignStatus, LeadStatus, LeadVerificationStatus } from '@/types'
+import type {
+  CampaignStatus,
+  LeadStatus,
+  LeadVerificationStatus,
+  QualificationStatus,
+  QualityClassification,
+} from '@/types'
 
 const campaignTone: Record<CampaignStatus, 'neutral' | 'success' | 'warning' | 'brand'> = {
   draft: 'neutral',
@@ -38,6 +44,29 @@ const verificationTone: Record<
   unavailable: 'neutral',
 }
 
+const qualificationTone: Record<
+  QualificationStatus,
+  'neutral' | 'success' | 'warning' | 'danger' | 'brand' | 'info'
+> = {
+  qualified: 'success',
+  partially_qualified: 'brand',
+  unqualified: 'danger',
+  insufficient_data: 'warning',
+  requires_review: 'info',
+}
+
+const qualityTone: Record<
+  QualityClassification,
+  'neutral' | 'success' | 'warning' | 'danger' | 'brand' | 'info'
+> = {
+  excellent: 'success',
+  high: 'brand',
+  medium: 'info',
+  low: 'warning',
+  very_low: 'danger',
+  not_scored: 'neutral',
+}
+
 export function CampaignStatusBadge({ status }: { status: CampaignStatus }) {
   return <Badge tone={campaignTone[status]}>{status}</Badge>
 }
@@ -48,4 +77,29 @@ export function LeadStatusBadge({ status }: { status: LeadStatus }) {
 
 export function VerificationStatusBadge({ status }: { status: LeadVerificationStatus }) {
   return <Badge tone={verificationTone[status]}>{status.replace(/_/g, ' ')}</Badge>
+}
+
+export function QualificationStatusBadge({
+  status,
+}: {
+  status: QualificationStatus | null | undefined
+}) {
+  if (!status) return <Badge tone="neutral">Not scored</Badge>
+  return <Badge tone={qualificationTone[status]}>{status.replace(/_/g, ' ')}</Badge>
+}
+
+export function QualityClassificationBadge({
+  classification,
+  score,
+}: {
+  classification: QualityClassification | null | undefined
+  score?: number | null
+}) {
+  const value = classification ?? 'not_scored'
+  const label = value.replace(/_/g, ' ')
+  return (
+    <Badge tone={qualityTone[value]}>
+      {score != null ? `${score} — ${label}` : label}
+    </Badge>
+  )
 }

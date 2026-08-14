@@ -152,8 +152,12 @@ export interface Lead extends Timestamps {
   sourceRef: string | null
   status: LeadStatus
   verificationStatus: LeadVerificationStatus
-  /** null until Prompt 06 scoring */
+  /** Overall Lead Quality Score — null until scored */
   qualityScore: number | null
+  relevanceScore: number | null
+  intentScore: number | null
+  qualificationStatus: import('./qualification').QualificationStatus | null
+  qualityClassification: import('./qualification').QualityClassification | null
   isSaved: boolean
   followUpAt: ISODateString | null
   isMock: boolean
@@ -228,9 +232,22 @@ export interface LeadListFilters {
   location?: string | null
   status?: LeadStatus | null
   verificationStatus?: LeadVerificationStatus | null
+  qualificationStatus?: import('./qualification').QualificationStatus | null
+  qualityClassification?: import('./qualification').QualityClassification | null
+  qualityMin?: number | null
+  qualityMax?: number | null
+  relevanceMin?: number | null
   source?: string | null
   search?: string | null
   savedOnly?: boolean
+  sortBy?:
+    | 'newest'
+    | 'oldest'
+    | 'quality_desc'
+    | 'quality_asc'
+    | 'relevance_desc'
+    | 'verification_desc'
+    | null
 }
 
 export interface LeadTag extends Timestamps {

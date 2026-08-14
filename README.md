@@ -55,7 +55,7 @@ Development auth does **not** auto-login. Use the demo accounts below.
 | `npm run preview` | Preview production build |
 | `npm run typecheck` | TypeScript only |
 | `npm run lint` | Oxlint |
-| `npm test` | Vitest (Prompt 02 + 03) |
+| `npm test` | Vitest (Prompt 02–06) |
 
 ---
 
@@ -262,6 +262,32 @@ Implemented on top of Prompt 04:
 - Automatic re-verification scheduler
 - Live website reachability / paid verification vendors
 - Final credit billing for verification
+
+---
+
+## Prompt 06 — AI Lead Qualification + Lead Quality Scoring
+
+Implemented on top of Prompt 05:
+
+- `aiQualificationService` (`qualifyLead` / `qualifyBatch` / `requalifyLead` / `explainScore` / review APIs)
+- `leadScoringService` with configurable weights (verification 25% · relevance 35% · intent 15% · completeness 15% · source 10%)
+- Strongly typed `LeadQualificationResult` + qualification history + human reviews (AI result never overwritten)
+- Mock AI qualification provider (deterministic scenarios) + OpenAI adapter architecture
+- Strict AI output validation — invalid responses → `insufficient_data`, no invented scores
+- Targeting version + provider/model/`lead-qualification-v1` prompt version on every result
+- Qualification credit foundation (`estimate` / `canQualify` / reserve / consume / release) — no frontend deduction
+- Leads list: Quality / Relevance / Intent / Qualification columns, filters, server-side sort, **AI Qualify Selected**
+- Lead detail AI Qualification tab with score breakdown, matched/unknown signals, disclaimer
+- Tests: `npm test` (Prompt 02–06)
+
+### Intentionally deferred (Prompt 07+)
+
+- Customer lead feed / delivery workflows
+- Outreach sequences and conversion tracking
+- Admin UI for live weight/threshold editing
+- Final credit billing for qualification
+- Scheduled requalification workers
+- Production OpenAI structured-output wiring with server keys
 
 ---
 

@@ -21,6 +21,9 @@ import {
 import { verificationRuleEngine } from '@/services/verification/verificationRuleEngine'
 import { verificationScoreService } from '@/services/verification/verificationScoreService'
 import { verificationCreditService } from '@/services/verification/verificationCreditService'
+import { aiQualificationService } from '@/services/ai/aiQualificationService'
+import { qualificationCreditService } from '@/services/ai/qualificationCreditService'
+import { leadScoringService } from '@/services/scoring/leadScoringService'
 import { MockCreditService } from '@/services/credits/mock'
 import {
   creditCheckService,
@@ -86,6 +89,9 @@ export const services = {
   verificationRules: verificationRuleEngine,
   verificationScore: verificationScoreService,
   verificationCredits: verificationCreditService,
+  qualification: aiQualificationService,
+  qualificationCredits: qualificationCreditService,
+  scoring: leadScoringService,
   credits: new MockCreditService(),
   subscription: new MockSubscriptionService(),
   notifications: new MockNotificationService(),
@@ -112,4 +118,7 @@ export {
   verificationQueueService,
   leadVerificationService,
   verificationCreditService,
+  aiQualificationService,
+  qualificationCreditService,
+  leadScoringService,
 }

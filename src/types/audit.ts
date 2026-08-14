@@ -24,6 +24,8 @@ export const AUDIT_ACTIONS = {
   LEAD_DISCOVERY_COMPLETED: 'lead.discovery_completed',
   LEAD_VERIFICATION_STARTED: 'lead.verification_started',
   LEAD_VERIFICATION_COMPLETED: 'lead.verification_completed',
+  LEAD_QUALIFICATION_COMPLETED: 'lead.qualification_completed',
+  LEAD_REVIEW_SUBMITTED: 'lead.review_submitted',
   LEAD_EXPORTED: 'lead.exported',
   SUBSCRIPTION_CHANGED: 'subscription.changed',
   CREDIT_TRANSACTION: 'credit.transaction',

@@ -13,12 +13,22 @@ import {
   LoadingState,
 } from '@/components/ui'
 import { LeadVerificationPanel } from '@/features/leads/components/LeadVerificationPanel'
+import { LeadQualificationPanel } from '@/features/leads/components/LeadQualificationPanel'
 import { services } from '@/services'
 import type { Lead, LeadSourceRecord, LeadVerificationResult } from '@/types'
 import { seedData } from '@/data/seed'
 import { cn } from '@/lib/cn'
 
-type Tab = 'overview' | 'business' | 'contact' | 'location' | 'source' | 'campaign' | 'verification' | 'activity'
+type Tab =
+  | 'overview'
+  | 'business'
+  | 'contact'
+  | 'location'
+  | 'source'
+  | 'campaign'
+  | 'verification'
+  | 'qualification'
+  | 'activity'
 
 export function LeadDetailPage() {
   const { leadId } = useParams()
@@ -76,6 +86,7 @@ export function LeadDetailPage() {
     { id: 'source', label: 'Source' },
     { id: 'campaign', label: 'Campaign' },
     { id: 'verification', label: 'Verification' },
+    { id: 'qualification', label: 'AI Qualification' },
     { id: 'activity', label: 'Activity' },
   ]
 
@@ -131,11 +142,34 @@ export function LeadDetailPage() {
                 value={
                   verificationResult?.confidenceScore != null
                     ? `${verificationResult.confidenceScore}/100`
-                    : 'Not available'
+                    : '—'
                 }
               />
-              <Field label="Overall quality score" value="Not available yet (Prompt 06)" />
+              <Field
+                label="Lead quality score"
+                value={
+                  lead.qualityScore != null
+                    ? `${lead.qualityScore}/100 (${(lead.qualityClassification ?? 'not_scored').replace(/_/g, ' ')})`
+                    : 'Not scored yet'
+                }
+              />
+              <Field
+                label="Relevance"
+                value={lead.relevanceScore != null ? `${lead.relevanceScore}/100` : 'N/A'}
+              />
+              <Field
+                label="Intent"
+                value={lead.intentScore != null ? `${lead.intentScore}/100` : 'N/A'}
+              />
+              <Field
+                label="Qualification"
+                value={(lead.qualificationStatus ?? '—').toString().replace(/_/g, ' ')}
+              />
               <Field label="Source" value={lead.sourceProvider} />
+              <p className="sm:col-span-2 text-xs text-ink-500">
+                Lead Quality Score is an internal relevance and data-quality indicator. It does not
+                guarantee customer interest, purchase intent or conversion.
+              </p>
             </>
           ) : null}
           {tab === 'business' ? (
@@ -204,6 +238,11 @@ export function LeadDetailPage() {
                   void services.verificationQueue.getResult(updated.id).then(setVerificationResult)
                 }}
               />
+            </div>
+          ) : null}
+          {tab === 'qualification' ? (
+            <div className="sm:col-span-2">
+              <LeadQualificationPanel lead={lead} onUpdated={setLead} />
             </div>
           ) : null}
           {tab === 'activity' ? (

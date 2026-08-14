@@ -63,6 +63,8 @@ function humanizeCode(code: string): string {
       return 'Discovery in progress'
     case 'rate_limited':
       return 'Please wait'
+    case 'ai_invalid_response':
+      return 'Invalid AI response'
     case 'max_retries':
       return 'Retries exhausted'
     default:

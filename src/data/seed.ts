@@ -508,6 +508,10 @@ export const seedData = {
       status: 'discovered',
       verificationStatus: 'pending',
       qualityScore: null,
+      relevanceScore: null,
+      intentScore: null,
+      qualificationStatus: null,
+      qualityClassification: null,
       isSaved: true,
       followUpAt: null,
       isMock: true,
@@ -543,6 +547,10 @@ export const seedData = {
       status: 'discovered',
       verificationStatus: 'pending',
       qualityScore: null,
+      relevanceScore: null,
+      intentScore: null,
+      qualificationStatus: null,
+      qualityClassification: null,
       isSaved: false,
       followUpAt: null,
       isMock: true,
@@ -582,6 +590,10 @@ export const seedData = {
   leadVerificationHistory: [] as import('@/types').LeadVerificationHistory[],
   leadVerificationResults: [] as import('@/types').LeadVerificationResult[],
   leadDataFreshness: [] as import('@/types').LeadDataFreshness[],
+
+  leadQualificationResults: [] as import('@/types').LeadQualificationResult[],
+  leadQualificationHistory: [] as import('@/types').LeadQualificationHistory[],
+  leadReviews: [] as import('@/types').LeadReview[],
 
   leadActivities: [] as import('@/types').LeadActivity[],
 
