@@ -1,0 +1,10 @@
+{
+  "name": "LeadX",
+  "install": "npm install",
+  "terminals": [
+    {
+      "name": "LeadX App",
+      "command": "npm run dev -- --host 0.0.0.0 --port 5173"
+    }
+  ]
+}
