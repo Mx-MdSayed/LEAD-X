@@ -77,6 +77,8 @@ export interface CreditTransaction {
   referenceId: string | null
   description: string
   campaignId: UUID | null
+  /** Attribution — derived from campaign when available; never separate payment accounts */
+  businessId: UUID | null
   metadata: Record<string, unknown> | null
   createdBy: UUID | null
   createdAt: ISODateString

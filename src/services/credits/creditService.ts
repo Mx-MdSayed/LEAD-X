@@ -62,8 +62,14 @@ function appendLedger(input: {
   referenceId?: string | null
   createdBy?: string | null
   campaignId?: string | null
+  businessId?: string | null
   metadata?: Record<string, unknown> | null
 }): CreditTransaction {
+  const businessId =
+    input.businessId ??
+    (input.campaignId
+      ? seedData.campaigns.find((c) => c.id === input.campaignId)?.businessId ?? null
+      : null)
   const tx: CreditTransaction = {
     id: `ctx_${crypto.randomUUID()}`,
     tenantId: input.account.tenantId,
@@ -76,6 +82,7 @@ function appendLedger(input: {
     referenceId: input.referenceId ?? null,
     description: input.description,
     campaignId: input.campaignId ?? null,
+    businessId,
     metadata: input.metadata ?? null,
     createdBy: input.createdBy ?? null,
     createdAt: new Date().toISOString(),

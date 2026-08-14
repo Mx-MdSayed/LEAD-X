@@ -12,7 +12,7 @@ import {
 } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { services } from '@/services'
-import type { BusinessListItem } from '@/types'
+import type { BusinessAnalyticsSnapshot, BusinessListItem } from '@/types'
 import { seedData } from '@/data/seed'
 
 export function BusinessDetailPage() {
@@ -20,6 +20,7 @@ export function BusinessDetailPage() {
   const { can, switchBusiness, activeBusinessId } = useAuth()
   const [loading, setLoading] = useState(true)
   const [business, setBusiness] = useState<BusinessListItem | null>(null)
+  const [analytics, setAnalytics] = useState<BusinessAnalyticsSnapshot | null>(null)
   const [error, setError] = useState(false)
 
   useEffect(() => {
@@ -28,10 +29,16 @@ export function BusinessDetailPage() {
       setLoading(true)
       setError(false)
       try {
-        setBusiness(await services.businesses.getBusiness(businessId))
+        const [b, a] = await Promise.all([
+          services.businesses.getBusiness(businessId),
+          services.businesses.getAnalytics(businessId),
+        ])
+        setBusiness(b)
+        setAnalytics(a)
       } catch {
         setError(true)
         setBusiness(null)
+        setAnalytics(null)
       } finally {
         setLoading(false)
       }
@@ -73,15 +80,50 @@ export function BusinessDetailPage() {
                 <Button>Edit</Button>
               </Link>
             ) : null}
+            <Link to={`/app/businesses/${business.id}/settings`}>
+              <Button variant="outline">Settings</Button>
+            </Link>
+            <Link to={`/app/campaigns?businessId=${business.id}`}>
+              <Button variant="outline">Campaigns</Button>
+            </Link>
           </div>
         }
       />
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <Badge tone={business.status === 'active' ? 'success' : 'neutral'}>{business.status}</Badge>
+        <Badge
+          tone={
+            business.status === 'active'
+              ? 'success'
+              : business.status === 'paused'
+                ? 'warning'
+                : 'neutral'
+          }
+        >
+          {business.status}
+        </Badge>
         {business.id === activeBusinessId ? <Badge tone="brand">Currently active</Badge> : null}
         <Badge>{business.businessType}</Badge>
+        <Badge tone="neutral">Setup {business.setupProgress}%</Badge>
       </div>
+
+      {analytics ? (
+        <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Metric label="Active campaigns" value={String(analytics.activeCampaigns)} />
+          <Metric label="Total leads" value={String(analytics.totalLeads)} />
+          <Metric label="Verified" value={String(analytics.verifiedLeads)} />
+          <Metric label="Qualified" value={String(analytics.qualifiedLeads)} />
+          <Metric
+            label="Avg quality"
+            value={
+              analytics.averageQualityScore != null ? String(analytics.averageQualityScore) : '—'
+            }
+          />
+          <Metric label="Credits used" value={String(analytics.creditsUsed)} />
+          <Metric label="New leads" value={String(analytics.newLeads)} />
+          <Metric label="Total campaigns" value={String(analytics.totalCampaigns)} />
+        </div>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -91,8 +133,8 @@ export function BusinessDetailPage() {
               <p className="text-ink-700">{business.description || 'No description yet.'}</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 <Field label="Website" value={business.website ?? '—'} />
-                <Field label="Email" value={business.email ?? '—'} />
-                <Field label="Phone" value={business.phone ?? '—'} />
+                <Field label="Email" value={business.contactEmail ?? business.email ?? '—'} />
+                <Field label="Phone" value={business.contactPhone ?? business.phone ?? '—'} />
                 <Field
                   label="Address"
                   value={
@@ -160,7 +202,7 @@ export function BusinessDetailPage() {
                 />
               ) : (
                 <ul className="space-y-2 text-sm">
-                  {leads.map((l) => (
+                  {leads.slice(0, 8).map((l) => (
                     <li key={l.id}>
                       <Link to={`/app/leads/${l.id}`} className="text-brand-700 hover:underline">
                         {l.businessName || l.companyName}
@@ -171,27 +213,20 @@ export function BusinessDetailPage() {
               )}
             </CardBody>
           </Card>
-          <Card>
-            <CardBody>
-              <h2 className="mb-2 font-semibold text-ink-900">Analytics</h2>
-              <EmptyState
-                className="border-0 bg-transparent p-0 py-4"
-                title="Analytics coming soon"
-                description="No fake production statistics are shown."
-              />
-            </CardBody>
-          </Card>
-          <Card>
-            <CardBody>
-              <h2 className="mb-2 font-semibold text-ink-900">Settings</h2>
-              <p className="text-sm text-ink-600">
-                Archive/restore and edit controls are available from the business list and edit page.
-              </p>
-            </CardBody>
-          </Card>
         </div>
       </div>
     </div>
+  )
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <Card>
+      <CardBody>
+        <p className="text-sm text-ink-500">{label}</p>
+        <p className="mt-1 font-display text-xl font-semibold text-ink-950">{value}</p>
+      </CardBody>
+    </Card>
   )
 }
 
@@ -199,7 +234,7 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="text-ink-500">{label}</p>
-      <p className="font-medium text-ink-900 break-all">{value}</p>
+      <p className="break-all font-medium text-ink-900">{value}</p>
     </div>
   )
 }

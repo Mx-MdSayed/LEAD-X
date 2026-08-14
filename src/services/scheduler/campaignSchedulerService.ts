@@ -357,6 +357,27 @@ async function executeCampaignPipeline(input: {
       'Archived — skipped.',
     )
   }
+
+  // Business status gate — archived/paused businesses cannot generate leads
+  const business = seedData.businesses.find((b) => b.id === campaign.businessId)
+  if (
+    !business ||
+    business.deletedAt ||
+    business.status === 'archived' ||
+    business.status === 'paused'
+  ) {
+    return toSummary(
+      createSkippedJob({
+        campaign,
+        scheduledFor: input.scheduledFor,
+        skipReason: 'BUSINESS_INACTIVE',
+        triggeredBy: input.triggeredBy,
+        message: 'Business is paused or archived — discovery skipped.',
+      }),
+      'Business inactive — skipped.',
+    )
+  }
+
   if (campaign.status !== 'active') {
     throw new AppError('Campaign is not active', { code: 'campaign_not_active', status: 400 })
   }

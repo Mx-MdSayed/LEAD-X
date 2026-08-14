@@ -45,6 +45,7 @@ export function LeadsPage() {
     sortBy: 'newest',
     inboxView: 'all',
   })
+  const [scopeMode, setScopeMode] = useState<'active' | 'all' | 'business'>('active')
 
   const [selected, setSelected] = useState<string[]>([])
   const [verifying, setVerifying] = useState(false)
@@ -64,8 +65,10 @@ export function LeadsPage() {
   )
 
   useEffect(() => {
-    setFilters((f) => ({ ...f, businessId: activeBusiness?.id ?? null }))
-  }, [activeBusiness?.id])
+    if (scopeMode === 'active') {
+      setFilters((f) => ({ ...f, businessId: activeBusiness?.id ?? null }))
+    }
+  }, [activeBusiness?.id, scopeMode])
 
   const reload = async () => {
     const rows = await services.leadService.listLeads({
@@ -224,6 +227,32 @@ export function LeadsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          <label className="block space-y-1.5 text-sm">
+            <span className="font-medium text-ink-700">Business</span>
+            <select
+              className="h-10 w-full rounded-lg border border-ink-200 px-3 text-sm"
+              value={
+                scopeMode === 'all' ? 'all' : (filters.businessId ?? activeBusiness?.id ?? '')
+              }
+              onChange={(e) => {
+                const value = e.target.value
+                if (value === 'all') {
+                  setScopeMode('all')
+                  setFilters((f) => ({ ...f, businessId: null, campaignId: null }))
+                } else {
+                  setScopeMode('business')
+                  setFilters((f) => ({ ...f, businessId: value, campaignId: null }))
+                }
+              }}
+            >
+              <option value="all">All businesses</option>
+              {businesses.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="block space-y-1.5 text-sm">
             <span className="font-medium text-ink-700">Campaign</span>
             <select

@@ -112,10 +112,10 @@ export function requirePermission(ctx: RequestContext, permission: Permission): 
 export function requireTenantBusiness(
   ctx: RequestContext,
   businessId: string,
-  options?: { allowArchived?: boolean },
+  options?: { allowArchived?: boolean; allowPaused?: boolean },
 ) {
   const business = seedData.businesses.find((b) => b.id === businessId)
-  if (!business || business.tenantId !== ctx.tenant.id) {
+  if (!business || business.tenantId !== ctx.tenant.id || business.deletedAt) {
     throw new AppError('Business not found', { code: 'not_found', status: 404 })
   }
   if (!options?.allowArchived && business.status === 'archived') {

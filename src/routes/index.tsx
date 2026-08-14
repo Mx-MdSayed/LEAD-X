@@ -65,6 +65,11 @@ const BusinessDetailPage = lazy(() =>
     default: m.BusinessDetailPage,
   })),
 )
+const BusinessSettingsPage = lazy(() =>
+  import('@/features/businesses/pages/BusinessSettingsPage').then((m) => ({
+    default: m.BusinessSettingsPage,
+  })),
+)
 const CampaignsPage = lazy(() =>
   import('@/features/campaigns/pages/CampaignsPage').then((m) => ({ default: m.CampaignsPage })),
 )
@@ -202,6 +207,14 @@ export function AppRouter() {
             <Route path="businesses/new" element={<Lazy><BusinessCreatePage /></Lazy>} />
             <Route path="businesses/:businessId" element={<Lazy><BusinessDetailPage /></Lazy>} />
             <Route path="businesses/:businessId/edit" element={<Lazy><BusinessEditPage /></Lazy>} />
+            <Route path="businesses/:businessId/settings" element={<Lazy><BusinessSettingsPage /></Lazy>} />
+            <Route
+              path="businesses/:businessId/campaigns"
+              element={<Navigate to="/app/campaigns" replace />}
+            />
+            {/* alias for Prompt 09 URL structure */}
+            <Route path="business/:businessId" element={<Lazy><BusinessDetailPage /></Lazy>} />
+            <Route path="business/:businessId/settings" element={<Lazy><BusinessSettingsPage /></Lazy>} />
             <Route path="campaigns" element={<Lazy><CampaignsPage /></Lazy>} />
             <Route path="campaigns/new" element={<Lazy><CampaignCreatePage /></Lazy>} />
             <Route path="campaigns/:campaignId" element={<Lazy><CampaignDetailPage /></Lazy>} />

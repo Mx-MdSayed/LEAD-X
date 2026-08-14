@@ -59,6 +59,9 @@ export class MockCreditService implements CreditService {
       referenceId: null,
       description: input.reason,
       campaignId: input.campaignId ?? null,
+      businessId: input.campaignId
+        ? seedData.campaigns.find((c) => c.id === input.campaignId)?.businessId ?? null
+        : null,
       metadata: input.metadata ?? null,
       createdBy: null,
       createdAt: new Date().toISOString(),

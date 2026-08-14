@@ -48,6 +48,8 @@ import { MockPaymentProvider } from '@/services/payments/mock'
 import { RazorpayPaymentProvider } from '@/services/payments/razorpay'
 import { tenantService } from '@/services/tenant/tenantService'
 import { businessService } from '@/services/business/businessService'
+import { leadCampaignService } from '@/services/leads/leadCampaignService'
+import { analyticsService } from '@/services/analytics/analyticsService'
 import { teamService } from '@/services/team/teamService'
 import { permissionService } from '@/services/permissions/permissionService'
 import { subscriptionLimitService } from '@/services/limits/subscriptionLimitService'
@@ -130,6 +132,8 @@ export const services = {
   notifications: new MockNotificationService(),
   audit: new MockAuditLogService(),
   payments: createPaymentProvider(),
+  leadCampaigns: leadCampaignService,
+  analytics: analyticsService,
 }
 
 export type Services = typeof services

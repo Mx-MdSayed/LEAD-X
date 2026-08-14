@@ -17,6 +17,7 @@ import {
   requireTenantBusiness,
 } from '@/services/session/context'
 import { subscriptionLimitService } from '@/services/limits/subscriptionLimitService'
+import { businessService } from '@/services/business/businessService'
 
 function toListItem(campaign: Campaign): CampaignListItem {
   const business = seedData.businesses.find((b) => b.id === campaign.businessId)
@@ -208,6 +209,11 @@ export const campaignService = {
       }
     }
 
+    const defaults = business.campaignDefaults ?? {
+      timezone: 'Asia/Kolkata',
+      defaultDailyLeadLimit: null,
+      defaultNotificationEnabled: true,
+    }
     const now = new Date().toISOString()
     const campaign: Campaign = {
       id: `camp_${crypto.randomUUID()}`,
@@ -226,7 +232,7 @@ export const campaignService = {
       archivedAt: null,
       currentTargetingVersionId: null,
       scheduleEnabled: false,
-      timezone: 'Asia/Kolkata',
+      timezone: defaults.timezone || 'Asia/Kolkata',
       preferredRunTime: '09:00',
       daysOfWeek: [],
       nextRunAt: null,
@@ -234,7 +240,7 @@ export const campaignService = {
       consecutiveFailures: 0,
       allowRepeatedLeads: false,
       locationExpansionMode: 'strict',
-      dailyLeadLimit: null,
+      dailyLeadLimit: defaults.defaultDailyLeadLimit,
       maxRetries: 3,
       createdAt: now,
       updatedAt: now,
@@ -250,6 +256,7 @@ export const campaignService = {
     })
     campaign.currentTargetingVersionId = version.id
     seedData.campaigns.unshift(campaign)
+    businessService.refreshOnboardingFlags(business.id)
 
     audit(ctx, AUDIT_ACTIONS.CAMPAIGN_CREATED, campaign, {
       status: campaign.status,

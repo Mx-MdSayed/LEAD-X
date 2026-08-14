@@ -3,7 +3,7 @@
 export type UUID = string
 export type ISODateString = string
 
-export type EntityStatus = 'active' | 'archived'
+export type EntityStatus = 'active' | 'paused' | 'archived'
 
 export interface Timestamps {
   createdAt: ISODateString

@@ -39,20 +39,26 @@ export function LeadDetailPage() {
   const [verificationResult, setVerificationResult] = useState<LeadVerificationResult | null>(null)
   const [error, setError] = useState(false)
 
+  const [campaignMatches, setCampaignMatches] = useState<
+    Awaited<ReturnType<typeof services.leadCampaigns.listForLead>>
+  >([])
+
   useEffect(() => {
     void (async () => {
       if (!leadId) return
       setLoading(true)
       setError(false)
       try {
-        const [l, s, r] = await Promise.all([
+        const [l, s, r, matches] = await Promise.all([
           services.leadService.getLead(leadId),
           services.leadService.getSourceRecord(leadId),
           services.verificationQueue.getResult(leadId),
+          services.leadCampaigns.listForLead(leadId).catch(() => []),
         ])
         setLead(l)
         setSource(s)
         setVerificationResult(r)
+        setCampaignMatches(matches)
         void services.delivery.markViewed(leadId).then(setLead).catch(() => undefined)
       } catch {
         setError(true)
@@ -167,9 +173,30 @@ export function LeadDetailPage() {
                 value={(lead.qualificationStatus ?? '—').toString().replace(/_/g, ' ')}
               />
               <Field label="Source" value={lead.sourceProvider} />
+              <div className="sm:col-span-2">
+                <p className="text-ink-500">Campaign matches</p>
+                {campaignMatches.length === 0 ? (
+                  <p className="font-medium text-ink-900">
+                    {campaign?.name ?? 'Primary campaign only'}
+                  </p>
+                ) : (
+                  <ul className="mt-1 space-y-1">
+                    {campaignMatches.map((m) => {
+                      const c = seedData.campaigns.find((x) => x.id === m.campaignId)
+                      return (
+                        <li key={m.id} className="font-medium text-ink-900">
+                          {c?.name ?? m.campaignId} — Quality{' '}
+                          {m.qualityScore != null ? m.qualityScore : '—'}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
               <p className="sm:col-span-2 text-xs text-ink-500">
                 Lead Quality Score is an internal relevance and data-quality indicator. It does not
-                guarantee customer interest, purchase intent or conversion.
+                guarantee customer interest, purchase intent or conversion. Scores are campaign-specific
+                when a lead matches multiple campaigns.
               </p>
             </>
           ) : null}

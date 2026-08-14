@@ -274,13 +274,21 @@ function BusinessActions({
   onArchive: () => void
   onRestore: () => void
 }) {
-  const { can } = useAuth()
+  const { can, refreshBusinesses } = useAuth()
+  const { push } = useToast()
   return (
     <div className="flex flex-wrap gap-2">
-      {biz.status === 'active' ? (
+      {biz.status === 'active' || biz.status === 'paused' ? (
         <Button size="sm" variant="outline" onClick={onSetActive}>
           Set active
         </Button>
+      ) : null}
+      {can('business.update') ? (
+        <Link to={`/app/businesses/${biz.id}/settings`}>
+          <Button size="sm" variant="ghost">
+            Settings
+          </Button>
+        </Link>
       ) : null}
       {can('business.update') ? (
         <Link to={`/app/businesses/${biz.id}/edit`}>
@@ -289,7 +297,35 @@ function BusinessActions({
           </Button>
         </Link>
       ) : null}
-      {biz.status === 'active' && can('business.archive') ? (
+      {biz.status === 'active' && can('business.update') ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            void services.businesses.pauseBusiness(biz.id).then(async () => {
+              await refreshBusinesses()
+              push({ title: 'Business paused', tone: 'info' })
+            })
+          }}
+        >
+          Pause
+        </Button>
+      ) : null}
+      {biz.status === 'paused' && can('business.update') ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            void services.businesses.resumeBusiness(biz.id).then(async () => {
+              await refreshBusinesses()
+              push({ title: 'Business resumed', tone: 'success' })
+            })
+          }}
+        >
+          Resume
+        </Button>
+      ) : null}
+      {biz.status !== 'archived' && can('business.archive') ? (
         <Button size="sm" variant="ghost" onClick={onArchive}>
           Archive
         </Button>
