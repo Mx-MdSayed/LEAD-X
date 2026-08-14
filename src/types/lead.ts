@@ -158,6 +158,8 @@ export interface Lead extends Timestamps {
   intentScore: number | null
   qualificationStatus: import('./qualification').QualificationStatus | null
   qualityClassification: import('./qualification').QualityClassification | null
+  deliveryStatus: import('./delivery').LeadDeliveryStatus
+  deliveredAt: ISODateString | null
   isSaved: boolean
   followUpAt: ISODateString | null
   isMock: boolean
@@ -240,6 +242,19 @@ export interface LeadListFilters {
   source?: string | null
   search?: string | null
   savedOnly?: boolean
+  /** New Today — created within campaign/account timezone current day */
+  newToday?: boolean
+  timezone?: string | null
+  deliveryStatus?: import('./delivery').LeadDeliveryStatus | null
+  inboxView?:
+    | 'all'
+    | 'new_today'
+    | 'verified'
+    | 'qualified'
+    | 'high_quality'
+    | 'saved'
+    | 'viewed'
+    | null
   sortBy?:
     | 'newest'
     | 'oldest'

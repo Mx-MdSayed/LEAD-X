@@ -53,6 +53,7 @@ export function LeadDetailPage() {
         setLead(l)
         setSource(s)
         setVerificationResult(r)
+        void services.delivery.markViewed(leadId).then(setLead).catch(() => undefined)
       } catch {
         setError(true)
         setLead(null)

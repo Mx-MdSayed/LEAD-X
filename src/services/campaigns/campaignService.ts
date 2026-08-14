@@ -225,6 +225,17 @@ export const campaignService = {
       pausedAt: null,
       archivedAt: null,
       currentTargetingVersionId: null,
+      scheduleEnabled: false,
+      timezone: 'Asia/Kolkata',
+      preferredRunTime: '09:00',
+      daysOfWeek: [],
+      nextRunAt: null,
+      lastRunAt: null,
+      consecutiveFailures: 0,
+      allowRepeatedLeads: false,
+      locationExpansionMode: 'strict',
+      dailyLeadLimit: null,
+      maxRetries: 3,
       createdAt: now,
       updatedAt: now,
     }
@@ -331,6 +342,17 @@ export const campaignService = {
     campaign.updatedAt = campaign.activatedAt
     audit(ctx, AUDIT_ACTIONS.CAMPAIGN_ACTIVATED, campaign)
     recordActivity(campaign, ctx.user.id, 'activated', 'Campaign activated')
+
+    // Wire scheduler when campaign is configured for automatic discovery
+    if (
+      campaign.targeting.autoDiscoveryEnabled &&
+      campaign.targeting.discoveryFrequency !== 'manual'
+    ) {
+      const { campaignSchedulerService } = await import(
+        '@/services/scheduler/campaignSchedulerService'
+      )
+      await campaignSchedulerService.registerCampaign(campaign.id)
+    }
     return campaign
   },
 
@@ -348,6 +370,8 @@ export const campaignService = {
     campaign.status = 'paused'
     campaign.pausedAt = new Date().toISOString()
     campaign.updatedAt = campaign.pausedAt
+    campaign.scheduleEnabled = false
+    campaign.nextRunAt = null
     audit(ctx, AUDIT_ACTIONS.CAMPAIGN_PAUSED, campaign)
     recordActivity(campaign, ctx.user.id, 'paused', 'Campaign paused')
     return campaign

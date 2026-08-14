@@ -13,6 +13,7 @@ import {
   useToast,
 } from '@/components/ui'
 import { CampaignDiscoveryPanel } from '@/features/campaigns/components/CampaignDiscoveryPanel'
+import { CampaignSchedulePanel } from '@/features/campaigns/components/CampaignSchedulePanel'
 import { useAuth } from '@/hooks/useAuth'
 import { services } from '@/services'
 import type { CampaignListItem, CampaignTargetingVersion } from '@/types'
@@ -132,7 +133,31 @@ export function CampaignDetailPage() {
               </Button>
             ) : null}
             {can('lead.discover') && campaign.status === 'active' ? (
-              <Button size="sm" variant="secondary" onClick={() => setTab('leads')}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  void services.scheduler
+                    .runNow(campaign.id)
+                    .then((summary) => {
+                      push({
+                        title: 'Run complete',
+                        description: summary.message,
+                        tone: summary.status === 'failed' ? 'error' : 'success',
+                      })
+                      void load()
+                    })
+                    .catch((error) => {
+                      const safe = toUserSafeError(error)
+                      push({ title: safe.title, description: safe.message, tone: 'error' })
+                    })
+                }}
+              >
+                Run Now
+              </Button>
+            ) : null}
+            {can('lead.discover') && campaign.status === 'active' ? (
+              <Button size="sm" variant="outline" onClick={() => setTab('leads')}>
                 Find Leads
               </Button>
             ) : null}
@@ -181,6 +206,22 @@ export function CampaignDetailPage() {
                   label="Daily preference"
                   value={campaign.targeting.dailyLeadPreference}
                 />
+                <Field
+                  label="Schedule"
+                  value={
+                    campaign.scheduleEnabled
+                      ? `${campaign.targeting.discoveryFrequency} · ${campaign.timezone} · ${campaign.preferredRunTime}`
+                      : 'Manual'
+                  }
+                />
+                <Field
+                  label="Next run"
+                  value={
+                    campaign.nextRunAt
+                      ? new Date(campaign.nextRunAt).toLocaleString()
+                      : '—'
+                  }
+                />
                 <Field label="Credits used" value={String(campaign.creditsUsed)} />
               </div>
             </CardBody>
@@ -193,13 +234,19 @@ export function CampaignDetailPage() {
                 Verified:{' '}
                 {campaign.verifiedLeadCount != null ? campaign.verifiedLeadCount : '—'}
               </p>
-              <EmptyState
-                className="mt-4 border-0 bg-transparent p-0 py-4"
-                title="Your verified leads will appear here."
-                description="Discovery engine arrives in a later prompt."
-              />
+              <Link to="/app/leads" className="mt-4 inline-block text-sm font-medium text-brand-700">
+                Open lead inbox
+              </Link>
             </CardBody>
           </Card>
+          <div className="lg:col-span-3">
+            <Card>
+              <CardBody>
+                <h2 className="mb-3 font-semibold text-ink-900">Automatic lead generation</h2>
+                <CampaignSchedulePanel campaign={campaign} onUpdated={() => void load()} />
+              </CardBody>
+            </Card>
+          </div>
         </div>
       ) : null}
 
@@ -265,10 +312,11 @@ export function CampaignDetailPage() {
       ) : null}
 
       {tab === 'analytics' ? (
-        <EmptyState
-          title="Analytics coming soon"
-          description="No fake production statistics are shown."
-        />
+        <Card>
+          <CardBody>
+            <CampaignSchedulePanel campaign={campaign} onUpdated={() => void load()} />
+          </CardBody>
+        </Card>
       ) : null}
 
       {tab === 'activity' ? (
@@ -298,7 +346,7 @@ export function CampaignDetailPage() {
 
       {tab === 'settings' ? (
         <Card>
-          <CardBody className="space-y-2 text-sm text-ink-600">
+          <CardBody className="space-y-4 text-sm text-ink-600">
             <p>
               <strong className="text-ink-900">Auto-discovery:</strong>{' '}
               {campaign.targeting.autoDiscoveryEnabled ? 'Enabled' : 'Disabled'}
@@ -308,12 +356,24 @@ export function CampaignDetailPage() {
               {campaign.targeting.discoveryFrequency}
             </p>
             <p>
+              <strong className="text-ink-900">Timezone:</strong> {campaign.timezone}
+            </p>
+            <p>
+              <strong className="text-ink-900">Preferred run time:</strong>{' '}
+              {campaign.preferredRunTime}
+            </p>
+            <p>
+              <strong className="text-ink-900">Schedule enabled:</strong>{' '}
+              {campaign.scheduleEnabled ? 'Yes' : 'No'}
+            </p>
+            <p>
               <strong className="text-ink-900">Priority:</strong> {campaign.priority}
             </p>
             <p>
-              Credit usage placeholders are ready for future discovery jobs. Credits are never
+              Credits are reserved and consumed by the server-side scheduler. Credits are never
               deducted from the frontend.
             </p>
+            <CampaignSchedulePanel campaign={campaign} onUpdated={() => void load()} />
           </CardBody>
         </Card>
       ) : null}

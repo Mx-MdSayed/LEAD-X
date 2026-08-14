@@ -20,6 +20,7 @@ export class MockNotificationService implements NotificationService {
       href: input.href ?? null,
       readAt: null,
       metadata: input.metadata ?? null,
+      channel: 'in_app',
       createdAt: now,
       updatedAt: now,
     }

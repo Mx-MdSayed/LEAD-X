@@ -24,6 +24,13 @@ import { verificationCreditService } from '@/services/verification/verificationC
 import { aiQualificationService } from '@/services/ai/aiQualificationService'
 import { qualificationCreditService } from '@/services/ai/qualificationCreditService'
 import { leadScoringService } from '@/services/scoring/leadScoringService'
+import { campaignSchedulerService } from '@/services/scheduler/campaignSchedulerService'
+import { schedulerLockService } from '@/services/scheduler/schedulerLock'
+import { discoveryStrategyService } from '@/services/scheduler/discoveryStrategyService'
+import { targetingSuggestionService } from '@/services/scheduler/targetingSuggestionService'
+import { providerFallbackService } from '@/services/scheduler/providerFallbackService'
+import { leadDeliveryService } from '@/services/delivery/leadDeliveryService'
+import { notificationService } from '@/services/notifications/notificationService'
 import { MockCreditService } from '@/services/credits/mock'
 import {
   creditCheckService,
@@ -92,6 +99,13 @@ export const services = {
   qualification: aiQualificationService,
   qualificationCredits: qualificationCreditService,
   scoring: leadScoringService,
+  scheduler: campaignSchedulerService,
+  schedulerLock: schedulerLockService,
+  discoveryStrategy: discoveryStrategyService,
+  targetingSuggestions: targetingSuggestionService,
+  providerFallback: providerFallbackService,
+  delivery: leadDeliveryService,
+  notificationService,
   credits: new MockCreditService(),
   subscription: new MockSubscriptionService(),
   notifications: new MockNotificationService(),
@@ -121,4 +135,7 @@ export {
   aiQualificationService,
   qualificationCreditService,
   leadScoringService,
+  campaignSchedulerService,
+  leadDeliveryService,
+  notificationService,
 }

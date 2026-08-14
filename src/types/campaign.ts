@@ -76,7 +76,6 @@ export interface CampaignTargeting {
   dailyLeadPreference: DailyLeadPreferenceLevel
   customDailyLeadPreference: number | null
   autoDiscoveryEnabled: boolean
-  /** Scheduler foundation — full scheduler lands later */
   discoveryFrequency: 'manual' | 'daily' | 'weekly' | 'custom'
 }
 
@@ -143,6 +142,18 @@ export interface Campaign extends Timestamps {
   pausedAt: ISODateString | null
   archivedAt: ISODateString | null
   currentTargetingVersionId: UUID | null
+  /** Schedule — IANA timezone, not abbreviations like "IST" */
+  scheduleEnabled: boolean
+  timezone: string
+  preferredRunTime: string
+  daysOfWeek: number[]
+  nextRunAt: ISODateString | null
+  lastRunAt: ISODateString | null
+  consecutiveFailures: number
+  allowRepeatedLeads: boolean
+  locationExpansionMode: import('./schedule').LocationExpansionMode
+  dailyLeadLimit: number | null
+  maxRetries: number
 }
 
 export interface CampaignTargetingVersion {

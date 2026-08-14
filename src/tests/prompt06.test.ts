@@ -96,6 +96,8 @@ function baseLead(overrides: Partial<Lead> = {}): Lead {
     intentScore: null,
     qualificationStatus: null,
     qualityClassification: null,
+    deliveryStatus: 'pending',
+    deliveredAt: null,
     isSaved: false,
     followUpAt: null,
     isMock: true,

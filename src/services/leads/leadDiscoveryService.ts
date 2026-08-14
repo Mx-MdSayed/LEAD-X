@@ -23,6 +23,7 @@ import { leadDeduplicationService } from './leadDeduplicationService'
 import { leadDiscoveryRateLimiter } from './leadDiscoveryRateLimiter'
 import { creditCheckService } from '@/services/credits/creditCheckService'
 import { getLeadDataProvider } from './providerFactory'
+import { isSameTimezoneDay } from '@/lib/timezone'
 
 function requireCampaignForDiscovery(
   ctx: { tenant: { id: string } },
@@ -98,6 +99,8 @@ function toLeadFromRaw(input: {
     intentScore: null,
     qualificationStatus: null,
     qualityClassification: null,
+    deliveryStatus: 'pending',
+    deliveredAt: null,
     isSaved: false,
     followUpAt: null,
     isMock: input.raw.isMock || input.raw.source === 'MOCK_PROVIDER',
@@ -628,6 +631,40 @@ export const leadService = {
       )
     }
     if (filters.savedOnly) rows = rows.filter((l) => l.isSaved)
+    if (filters.deliveryStatus) {
+      rows = rows.filter((l) => l.deliveryStatus === filters.deliveryStatus)
+    }
+    if (filters.inboxView === 'new_today' || filters.newToday) {
+      const tz =
+        filters.timezone ||
+        seedData.campaigns.find((c) => c.id === filters.campaignId)?.timezone ||
+        ctx.user.timezone ||
+        'Asia/Kolkata'
+      rows = rows.filter((l) => isSameTimezoneDay(l.createdAt, tz))
+    }
+    if (filters.inboxView === 'verified') {
+      rows = rows.filter(
+        (l) =>
+          l.verificationStatus === 'verified' || l.verificationStatus === 'partially_verified',
+      )
+    }
+    if (filters.inboxView === 'qualified') {
+      rows = rows.filter(
+        (l) =>
+          l.qualificationStatus === 'qualified' ||
+          l.qualificationStatus === 'partially_qualified',
+      )
+    }
+    if (filters.inboxView === 'high_quality') {
+      rows = rows.filter(
+        (l) =>
+          l.qualityClassification === 'excellent' || l.qualityClassification === 'high',
+      )
+    }
+    if (filters.inboxView === 'saved') rows = rows.filter((l) => l.isSaved)
+    if (filters.inboxView === 'viewed') {
+      rows = rows.filter((l) => l.deliveryStatus === 'viewed')
+    }
     if (filters.search) {
       const q = filters.search.toLowerCase()
       rows = rows.filter((l) =>

@@ -102,11 +102,23 @@ CREATE TABLE IF NOT EXISTS campaigns (
   paused_at TIMESTAMPTZ,
   archived_at TIMESTAMPTZ,
   current_targeting_version_id UUID,
+  schedule_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+  preferred_run_time TEXT NOT NULL DEFAULT '09:00',
+  days_of_week JSONB NOT NULL DEFAULT '[]',
+  next_run_at TIMESTAMPTZ,
+  last_run_at TIMESTAMPTZ,
+  consecutive_failures INTEGER NOT NULL DEFAULT 0,
+  allow_repeated_leads BOOLEAN NOT NULL DEFAULT FALSE,
+  location_expansion_mode TEXT NOT NULL DEFAULT 'strict',
+  daily_lead_limit INTEGER,
+  max_retries INTEGER NOT NULL DEFAULT 3,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_campaigns_tenant_business ON campaigns(tenant_id, business_id);
 CREATE INDEX IF NOT EXISTS idx_campaigns_status ON campaigns(tenant_id, status);
+CREATE INDEX IF NOT EXISTS idx_campaigns_next_run ON campaigns(next_run_at) WHERE schedule_enabled = TRUE;
 
 CREATE TABLE IF NOT EXISTS campaign_targeting_versions (
   id UUID PRIMARY KEY,
@@ -165,6 +177,8 @@ CREATE TABLE IF NOT EXISTS leads (
   intent_score NUMERIC,
   qualification_status TEXT,
   quality_classification TEXT,
+  delivery_status TEXT NOT NULL DEFAULT 'pending',
+  delivered_at TIMESTAMPTZ,
   is_saved BOOLEAN NOT NULL DEFAULT FALSE,
   follow_up_at TIMESTAMPTZ,
   is_mock BOOLEAN NOT NULL DEFAULT FALSE,
@@ -370,6 +384,89 @@ CREATE TABLE IF NOT EXISTS lead_reviews (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_lead_reviews_lead ON lead_reviews(lead_id);
+
+CREATE TABLE IF NOT EXISTS campaign_schedule_jobs (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  business_id UUID NOT NULL REFERENCES businesses(id),
+  campaign_id UUID NOT NULL REFERENCES campaigns(id),
+  targeting_version_id UUID,
+  scheduled_for TIMESTAMPTZ NOT NULL,
+  started_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  status TEXT NOT NULL,
+  discovery_job_id UUID,
+  result_count INTEGER NOT NULL DEFAULT 0,
+  duplicates INTEGER NOT NULL DEFAULT 0,
+  new_leads INTEGER NOT NULL DEFAULT 0,
+  verified INTEGER NOT NULL DEFAULT 0,
+  qualified INTEGER NOT NULL DEFAULT 0,
+  rejected INTEGER NOT NULL DEFAULT 0,
+  credits_used INTEGER NOT NULL DEFAULT 0,
+  average_quality_score NUMERIC,
+  skip_reason TEXT,
+  error_message TEXT,
+  retry_count INTEGER NOT NULL DEFAULT 0,
+  triggered_by TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (campaign_id, scheduled_for)
+);
+CREATE INDEX IF NOT EXISTS idx_campaign_schedule_jobs_campaign ON campaign_schedule_jobs(campaign_id);
+CREATE INDEX IF NOT EXISTS idx_campaign_schedule_jobs_tenant ON campaign_schedule_jobs(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_campaign_schedule_jobs_scheduled ON campaign_schedule_jobs(scheduled_for);
+CREATE INDEX IF NOT EXISTS idx_campaign_schedule_jobs_status ON campaign_schedule_jobs(status);
+
+CREATE TABLE IF NOT EXISTS campaign_daily_stats (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  business_id UUID NOT NULL REFERENCES businesses(id),
+  campaign_id UUID NOT NULL REFERENCES campaigns(id),
+  date DATE NOT NULL,
+  discovered INTEGER NOT NULL DEFAULT 0,
+  duplicates INTEGER NOT NULL DEFAULT 0,
+  new_leads INTEGER NOT NULL DEFAULT 0,
+  verified INTEGER NOT NULL DEFAULT 0,
+  qualified INTEGER NOT NULL DEFAULT 0,
+  rejected INTEGER NOT NULL DEFAULT 0,
+  credits_used INTEGER NOT NULL DEFAULT 0,
+  average_quality_score NUMERIC,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (campaign_id, date)
+);
+CREATE INDEX IF NOT EXISTS idx_campaign_daily_stats_campaign ON campaign_daily_stats(campaign_id, date);
+CREATE INDEX IF NOT EXISTS idx_campaign_daily_stats_tenant ON campaign_daily_stats(tenant_id);
+
+CREATE TABLE IF NOT EXISTS lead_deliveries (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  business_id UUID NOT NULL REFERENCES businesses(id),
+  campaign_id UUID NOT NULL REFERENCES campaigns(id),
+  lead_id UUID NOT NULL REFERENCES leads(id),
+  schedule_job_id UUID,
+  status TEXT NOT NULL,
+  delivered_at TIMESTAMPTZ,
+  viewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_lead_deliveries_lead ON lead_deliveries(lead_id);
+CREATE INDEX IF NOT EXISTS idx_lead_deliveries_campaign ON lead_deliveries(campaign_id);
+
+CREATE TABLE IF NOT EXISTS notification_preferences (
+  id UUID PRIMARY KEY,
+  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  user_id UUID NOT NULL REFERENCES users(id),
+  daily_lead_summary BOOLEAN NOT NULL DEFAULT TRUE,
+  new_lead_alert BOOLEAN NOT NULL DEFAULT TRUE,
+  campaign_failure_alert BOOLEAN NOT NULL DEFAULT TRUE,
+  credit_low_alert BOOLEAN NOT NULL DEFAULT TRUE,
+  subscription_alert BOOLEAN NOT NULL DEFAULT TRUE,
+  timezone TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (tenant_id, user_id)
+);
 
 CREATE TABLE IF NOT EXISTS lead_tags (
   id UUID PRIMARY KEY,

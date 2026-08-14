@@ -43,6 +43,7 @@ export function LeadsPage() {
   const [filters, setFilters] = useState<LeadListFilters>({
     businessId: activeBusiness?.id ?? null,
     sortBy: 'newest',
+    inboxView: 'all',
   })
 
   const [selected, setSelected] = useState<string[]>([])
@@ -191,6 +192,29 @@ export function LeadsPage() {
       <p className="mb-4 text-xs text-ink-500" title={QUALITY_SCORE_DISCLAIMER}>
         {QUALITY_SCORE_DISCLAIMER}
       </p>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        {(
+          [
+            ['all', 'All leads'],
+            ['new_today', 'New today'],
+            ['verified', 'Verified'],
+            ['qualified', 'Qualified'],
+            ['high_quality', 'High quality'],
+            ['saved', 'Saved'],
+            ['viewed', 'Viewed'],
+          ] as const
+        ).map(([id, label]) => (
+          <Button
+            key={id}
+            size="sm"
+            variant={filters.inboxView === id ? 'primary' : 'outline'}
+            onClick={() => setFilters((f) => ({ ...f, inboxView: id }))}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
 
       <Card className="mb-4">
         <CardBody className="grid gap-3 lg:grid-cols-4">
@@ -436,6 +460,12 @@ export function LeadsPage() {
                           {lead.isMock ? (
                             <Badge className="ml-2" tone="warning">
                               mock
+                            </Badge>
+                          ) : null}
+                          {lead.deliveryStatus === 'delivered' &&
+                          filters.inboxView === 'new_today' ? (
+                            <Badge className="ml-2" tone="brand">
+                              new
                             </Badge>
                           ) : null}
                         </td>

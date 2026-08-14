@@ -55,7 +55,7 @@ Development auth does **not** auto-login. Use the demo accounts below.
 | `npm run preview` | Preview production build |
 | `npm run typecheck` | TypeScript only |
 | `npm run lint` | Oxlint |
-| `npm test` | Vitest (Prompt 02–06) |
+| `npm test` | Vitest (Prompt 02–07) |
 
 ---
 
@@ -288,6 +288,34 @@ Implemented on top of Prompt 05:
 - Final credit billing for qualification
 - Scheduled requalification workers
 - Production OpenAI structured-output wiring with server keys
+
+---
+
+## Prompt 07 — Automatic Daily Lead Generation + Scheduler + Delivery
+
+Implemented on top of Prompt 06:
+
+- `campaignSchedulerService` — register / update / pause / resume / calculateNextRun / executeDueCampaigns / runNow
+- Server-side schedule jobs (`campaign_schedule_jobs`) with idempotency on `campaignId + scheduledFor`
+- Distributed lock abstraction (`schedulerLockService`) for duplicate-run prevention
+- IANA timezone scheduling (default `Asia/Kolkata`, not hard-coded for every user)
+- Daily pipeline: Discovery → Verify → Qualify → Deliver → Notify → Stats → Next run
+- `leadDeliveryService` with delivery statuses (pending/delivered/viewed/…)
+- Lead inbox views: New Today / Verified / Qualified / High Quality / Saved / Viewed
+- Campaign analytics + recharts (7/30/90 day) + health (healthy/warning/paused/limit_reached/error)
+- Notifications: in-app daily summary / zero-result / failure / low-credit foundation; email channel architecture ready
+- Discovery strategy rotation + targeting suggestions (rule-based, never auto-apply)
+- Provider failover foundation (configured providers only)
+- Credits: estimate → reserve → consume / release on failure
+- Tests: `npm test` (Prompt 02–07)
+
+### Intentionally deferred (Prompt 08+)
+
+- Outreach / messaging (email/SMS/WhatsApp send)
+- Conversion tracking CRM workflows
+- Production worker process / Redis lock
+- Final subscription billing + credit packs
+- Multi-provider paid connectors
 
 ---
 
