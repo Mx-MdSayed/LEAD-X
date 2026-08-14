@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { format } from 'date-fns'
+import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/common/PageHeader'
 import {
   Badge,
@@ -17,21 +18,29 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { services } from '@/services'
 import type { TeamMemberView } from '@/services/tenant/tenantService'
+import type { BusinessProfile, TeamInvitation } from '@/types'
 import type { Role } from '@/config/permissions'
-import { ROLE_DESCRIPTIONS, ROLES } from '@/config/permissions'
+import { ROLE_DESCRIPTIONS } from '@/config/permissions'
 import { toUserSafeError } from '@/lib/errors'
 
 interface InviteForm {
   email: string
   role: Role
+  businessId: string
 }
+
+const INVITE_ROLES: Role[] = ['ADMIN', 'MANAGER', 'MEMBER', 'VIEWER']
 
 export function TeamPage() {
   const { can, session } = useAuth()
   const { push } = useToast()
   const [loading, setLoading] = useState(true)
   const [members, setMembers] = useState<TeamMemberView[]>([])
+  const [invitations, setInvitations] = useState<TeamInvitation[]>([])
+  const [businesses, setBusinesses] = useState<BusinessProfile[]>([])
   const [inviteOpen, setInviteOpen] = useState(false)
+  const [assignTarget, setAssignTarget] = useState<TeamMemberView | null>(null)
+  const [assignBusinessId, setAssignBusinessId] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [removeTarget, setRemoveTarget] = useState<TeamMemberView | null>(null)
   const {
@@ -40,13 +49,20 @@ export function TeamPage() {
     reset,
     formState: { errors },
   } = useForm<InviteForm>({
-    defaultValues: { role: 'SALES_EXECUTIVE' },
+    defaultValues: { role: 'MEMBER', businessId: '' },
   })
 
   const load = async () => {
     setLoading(true)
     try {
-      setMembers(await services.team.listMembers())
+      const [m, inv, biz] = await Promise.all([
+        services.team.listMembers(),
+        services.team.listInvitations(),
+        services.businesses.listBusinesses(),
+      ])
+      setMembers(m)
+      setInvitations(inv)
+      setBusinesses(biz)
     } catch (error) {
       const safe = toUserSafeError(error)
       push({ title: safe.title, description: safe.message, tone: 'error' })
@@ -73,14 +89,21 @@ export function TeamPage() {
   const onInvite = handleSubmit(async (values) => {
     setSubmitting(true)
     try {
-      const result = await services.team.inviteMember(values)
+      const result = await services.team.inviteMember({
+        email: values.email,
+        role: values.role,
+        businessIds: values.businessId ? [values.businessId] : undefined,
+      })
       push({
         title: 'Invitation created',
-        description: result.message,
+        description:
+          import.meta.env.DEV && result.acceptToken
+            ? `${result.message} Dev token: ${result.acceptToken.slice(0, 18)}…`
+            : result.message,
         tone: 'info',
       })
       setInviteOpen(false)
-      reset({ email: '', role: 'SALES_EXECUTIVE' })
+      reset({ email: '', role: 'MEMBER', businessId: '' })
       await load()
     } catch (error) {
       const safe = toUserSafeError(error)
@@ -94,11 +117,16 @@ export function TeamPage() {
     <div>
       <PageHeader
         title="Team"
-        description="Invite teammates and assign roles. Email delivery is mocked until a provider is connected."
+        description="Invite teammates, assign roles and businesses. Frontend gates are UX only — server authorization is mandatory."
         actions={
-          can('team.invite') ? (
-            <Button onClick={() => setInviteOpen(true)}>Invite member</Button>
-          ) : null
+          <div className="flex flex-wrap gap-2">
+            <Link to="/app/team/accept">
+              <Button variant="outline">Accept invite</Button>
+            </Link>
+            {can('team.invite') ? (
+              <Button onClick={() => setInviteOpen(true)}>Invite member</Button>
+            ) : null}
+          </div>
         }
       />
 
@@ -117,8 +145,10 @@ export function TeamPage() {
                   <th className="px-4 py-3 font-medium">Member</th>
                   <th className="px-4 py-3 font-medium">Email</th>
                   <th className="px-4 py-3 font-medium">Role</th>
+                  <th className="px-4 py-3 font-medium">Businesses</th>
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">Joined</th>
+                  <th className="px-4 py-3 font-medium">Last active</th>
                   <th className="px-4 py-3 font-medium">Actions</th>
                 </tr>
               </thead>
@@ -131,7 +161,7 @@ export function TeamPage() {
                       {can('team.update') && member.role !== 'OWNER' ? (
                         <select
                           className="rounded-lg border border-ink-200 px-2 py-1 text-sm"
-                          value={member.role}
+                          value={member.role === 'SALES_EXECUTIVE' ? 'MEMBER' : member.role}
                           aria-label={`Role for ${member.user.fullName}`}
                           onChange={(e) => {
                             void (async () => {
@@ -153,17 +183,22 @@ export function TeamPage() {
                             })()
                           }}
                         >
-                          {Object.values(ROLES)
-                            .filter((r) => r !== 'OWNER')
-                            .map((role) => (
-                              <option key={role} value={role}>
-                                {role}
-                              </option>
-                            ))}
+                          {INVITE_ROLES.map((role) => (
+                            <option key={role} value={role}>
+                              {role}
+                            </option>
+                          ))}
                         </select>
                       ) : (
                         <Badge tone="brand">{member.role}</Badge>
                       )}
+                    </td>
+                    <td className="px-4 py-3 text-ink-600">
+                      {member.businesses.length
+                        ? member.businesses.map((b) => b.name).join(', ')
+                        : member.role === 'OWNER' || member.role === 'ADMIN'
+                          ? 'All (tenant-wide)'
+                          : '—'}
                     </td>
                     <td className="px-4 py-3">
                       <Badge
@@ -183,8 +218,25 @@ export function TeamPage() {
                         ? format(new Date(member.joinedAt), 'dd MMM yyyy')
                         : '—'}
                     </td>
+                    <td className="px-4 py-3 text-ink-500">
+                      {member.user.lastLoginAt
+                        ? format(new Date(member.user.lastLoginAt), 'dd MMM yyyy')
+                        : '—'}
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-2">
+                        {can('team.update') && member.role !== 'OWNER' ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setAssignTarget(member)
+                              setAssignBusinessId(businesses[0]?.id ?? '')
+                            }}
+                          >
+                            Assign business
+                          </Button>
+                        ) : null}
                         {can('team.update') &&
                         member.role !== 'OWNER' &&
                         member.userId !== session?.user.id &&
@@ -252,15 +304,68 @@ export function TeamPage() {
         </>
       ) : null}
 
+      {!loading && invitations.length > 0 ? (
+        <Card className="mt-4">
+          <CardBody>
+            <h2 className="mb-3 font-semibold text-ink-900">Pending invitations</h2>
+            <ul className="space-y-2 text-sm">
+              {invitations.map((inv) => (
+                <li
+                  key={inv.id}
+                  className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-50 py-2"
+                >
+                  <span>
+                    {inv.email} · {inv.role} · {inv.status}
+                  </span>
+                  {can('team.invite') &&
+                  (inv.status === 'pending' || inv.status === 'expired') ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        void (async () => {
+                          try {
+                            const res = await services.team.resendInvitation(inv.id)
+                            push({
+                              title: 'Invitation resent',
+                              description: import.meta.env.DEV
+                                ? `Dev token: ${res.acceptToken.slice(0, 18)}…`
+                                : 'Previous token invalidated.',
+                              tone: 'info',
+                            })
+                            await load()
+                          } catch (error) {
+                            const safe = toUserSafeError(error)
+                            push({
+                              title: safe.title,
+                              description: safe.message,
+                              tone: 'error',
+                            })
+                          }
+                        })()
+                      }}
+                    >
+                      Resend
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </CardBody>
+        </Card>
+      ) : null}
+
       <Card className="mt-4">
         <CardBody className="text-sm text-ink-600">
           <p className="font-medium text-ink-900">Role guide</p>
           <ul className="mt-2 space-y-1">
-            {Object.entries(ROLE_DESCRIPTIONS).map(([role, description]) => (
-              <li key={role}>
-                <strong>{role}</strong>: {description}
-              </li>
-            ))}
+            {Object.entries(ROLE_DESCRIPTIONS)
+              .filter(([role]) => role !== 'SALES_EXECUTIVE')
+              .map(([role, description]) => (
+                <li key={role}>
+                  <strong>{role}</strong>: {description}
+                </li>
+              ))}
           </ul>
         </CardBody>
       </Card>
@@ -282,23 +387,85 @@ export function TeamPage() {
               className="h-10 w-full rounded-lg border border-ink-200 px-3 text-sm"
               {...register('role', { required: true })}
             >
-              {Object.values(ROLES)
-                .filter((r) => r !== 'OWNER')
-                .map((role) => (
-                  <option key={role} value={role}>
-                    {role}
-                  </option>
-                ))}
+              {INVITE_ROLES.map((role) => (
+                <option key={role} value={role}>
+                  {role}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="invite-biz" className="block text-sm font-medium text-ink-700">
+              Assign business (optional)
+            </label>
+            <select
+              id="invite-biz"
+              className="h-10 w-full rounded-lg border border-ink-200 px-3 text-sm"
+              {...register('businessId')}
+            >
+              <option value="">None yet</option>
+              {businesses.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
             </select>
           </div>
           <p className="text-xs text-ink-500">
-            Invitations are stored securely. Development mode does not send email and will not claim
-            delivery.
+            Invitations store a secure token hash only. Default expiry is 7 days.
           </p>
           <Button type="submit" loading={submitting} className="w-full">
             Create invitation
           </Button>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(assignTarget)}
+        title="Assign business"
+        onClose={() => setAssignTarget(null)}
+      >
+        <div className="space-y-4">
+          <select
+            className="h-10 w-full rounded-lg border border-ink-200 px-3 text-sm"
+            value={assignBusinessId}
+            onChange={(e) => setAssignBusinessId(e.target.value)}
+            aria-label="Business"
+          >
+            {businesses.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+          <Button
+            loading={submitting}
+            className="w-full"
+            onClick={() => {
+              if (!assignTarget || !assignBusinessId) return
+              void (async () => {
+                setSubmitting(true)
+                try {
+                  await services.team.assignBusiness({
+                    userId: assignTarget.userId,
+                    businessId: assignBusinessId,
+                    accessLevel: 'EDIT',
+                  })
+                  push({ title: 'Business assigned', tone: 'success' })
+                  setAssignTarget(null)
+                  await load()
+                } catch (error) {
+                  const safe = toUserSafeError(error)
+                  push({ title: safe.title, description: safe.message, tone: 'error' })
+                } finally {
+                  setSubmitting(false)
+                }
+              })()
+            }}
+          >
+            Assign
+          </Button>
+        </div>
       </Modal>
 
       <ConfirmDialog

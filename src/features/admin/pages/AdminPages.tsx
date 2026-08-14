@@ -40,7 +40,101 @@ export function AdminUsersPage() {
 }
 
 export function AdminTenantsPage() {
-  return <PlaceholderPage title="Tenants" description="Manage workspaces and isolation." />
+  const { push } = useToast()
+  const [tenants, setTenants] = useState(seedData.tenants)
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const reload = () => setTenants([...seedData.tenants])
+
+  return (
+    <div>
+      <PageHeader
+        title="Tenants"
+        description="Platform-wide workspace isolation. Suspend blocks lead generation, automation, AI, verification, and exports."
+      />
+      <Card>
+        <CardBody className="overflow-x-auto p-0">
+          <table className="min-w-full text-left text-sm">
+            <thead className="border-b border-ink-100 bg-ink-50 text-xs uppercase text-ink-500">
+              <tr>
+                <th className="px-4 py-3">Name</th>
+                <th className="px-4 py-3">Slug</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tenants.map((t) => (
+                <tr key={t.id} className="border-b border-ink-50">
+                  <td className="px-4 py-3 font-medium">{t.name}</td>
+                  <td className="px-4 py-3 text-ink-500">{t.slug}</td>
+                  <td className="px-4 py-3">{t.status}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap gap-2">
+                      {t.status !== 'suspended' ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          loading={busy === t.id}
+                          onClick={() => {
+                            void (async () => {
+                              setBusy(t.id)
+                              try {
+                                await services.platformTenants.suspendTenant(t.id)
+                                reload()
+                                push({ title: 'Tenant suspended', tone: 'success' })
+                              } catch (error) {
+                                const safe = toUserSafeError(error)
+                                push({
+                                  title: safe.title,
+                                  description: safe.message,
+                                  tone: 'error',
+                                })
+                              } finally {
+                                setBusy(null)
+                              }
+                            })()
+                          }}
+                        >
+                          Suspend
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          loading={busy === t.id}
+                          onClick={() => {
+                            void (async () => {
+                              setBusy(t.id)
+                              try {
+                                await services.platformTenants.reactivateTenant(t.id)
+                                reload()
+                                push({ title: 'Tenant reactivated', tone: 'success' })
+                              } catch (error) {
+                                const safe = toUserSafeError(error)
+                                push({
+                                  title: safe.title,
+                                  description: safe.message,
+                                  tone: 'error',
+                                })
+                              } finally {
+                                setBusy(null)
+                              }
+                            })()
+                          }}
+                        >
+                          Reactivate
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </CardBody>
+      </Card>
+    </div>
+  )
 }
 
 export function AdminBusinessesPage() {

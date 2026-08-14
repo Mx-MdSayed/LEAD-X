@@ -6,6 +6,7 @@ import { AdminLayout } from '@/components/layout/AdminLayout'
 import {
   RequireAuth,
   RequireOnboardingComplete,
+  RequirePermission,
   RequireSuperAdmin,
 } from '@/routes/guards'
 import { LoadingState } from '@/components/ui'
@@ -121,6 +122,11 @@ const AnalyticsPage = lazy(() =>
 const TeamPage = lazy(() =>
   import('@/features/team/pages/TeamPage').then((m) => ({ default: m.TeamPage })),
 )
+const AcceptInvitePage = lazy(() =>
+  import('@/features/team/pages/AcceptInvitePage').then((m) => ({
+    default: m.AcceptInvitePage,
+  })),
+)
 const SubscriptionPage = lazy(() =>
   import('@/features/subscription/pages/SubscriptionPage').then((m) => ({
     default: m.SubscriptionPage,
@@ -174,6 +180,11 @@ const OwnerAutomationPage = lazy(() =>
     default: m.OwnerAutomationPage,
   })),
 )
+const OwnerSecurityPage = lazy(() =>
+  import('@/features/admin/pages/OwnerSecurityPage').then((m) => ({
+    default: m.OwnerSecurityPage,
+  })),
+)
 const NotificationsPage = lazy(() =>
   import('@/features/notifications/pages/NotificationsPage').then((m) => ({
     default: m.NotificationsPage,
@@ -185,6 +196,11 @@ const SettingsPage = lazy(() =>
 const ProfileSettingsPage = lazy(() =>
   import('@/features/settings/pages/ProfileSettingsPage').then((m) => ({
     default: m.ProfileSettingsPage,
+  })),
+)
+const WorkspaceSettingsPage = lazy(() =>
+  import('@/features/settings/pages/WorkspaceSettingsPage').then((m) => ({
+    default: m.WorkspaceSettingsPage,
   })),
 )
 const SecuritySettingsPage = lazy(() =>
@@ -276,13 +292,19 @@ export function AppRouter() {
             <Route path="verification" element={<Lazy><VerificationPage /></Lazy>} />
             <Route path="saved-leads" element={<Lazy><SavedLeadsPage /></Lazy>} />
             <Route path="analytics" element={<Lazy><AnalyticsPage /></Lazy>} />
-            <Route path="team" element={<Lazy><TeamPage /></Lazy>} />
-            <Route path="subscription" element={<Lazy><SubscriptionPage /></Lazy>} />
-            <Route path="billing" element={<Lazy><BillingPage /></Lazy>} />
-            <Route path="billing/usage" element={<Lazy><BillingUsagePage /></Lazy>} />
+            <Route element={<RequirePermission permission="team.view" />}>
+              <Route path="team" element={<Lazy><TeamPage /></Lazy>} />
+            </Route>
+            <Route path="team/accept" element={<Lazy><AcceptInvitePage /></Lazy>} />
+            <Route element={<RequirePermission permission="subscription.view" />}>
+              <Route path="subscription" element={<Lazy><SubscriptionPage /></Lazy>} />
+              <Route path="billing" element={<Lazy><BillingPage /></Lazy>} />
+              <Route path="billing/usage" element={<Lazy><BillingUsagePage /></Lazy>} />
+            </Route>
             <Route path="notifications" element={<Lazy><NotificationsPage /></Lazy>} />
             <Route path="settings" element={<Lazy><SettingsPage /></Lazy>} />
             <Route path="settings/profile" element={<Lazy><ProfileSettingsPage /></Lazy>} />
+            <Route path="settings/workspace" element={<Lazy><WorkspaceSettingsPage /></Lazy>} />
             <Route path="settings/security" element={<Lazy><SecuritySettingsPage /></Lazy>} />
           </Route>
         </Route>
@@ -317,6 +339,7 @@ export function AppRouter() {
           <Route path="discovery" element={<Lazy><OwnerDiscoveryPage /></Lazy>} />
           <Route path="ai" element={<Lazy><OwnerAiPage /></Lazy>} />
           <Route path="automation" element={<Lazy><OwnerAutomationPage /></Lazy>} />
+          <Route path="security" element={<Lazy><OwnerSecurityPage /></Lazy>} />
           <Route path="settings" element={<Lazy><AdminSettingsPage /></Lazy>} />
           <Route path="activity" element={<Lazy><AdminActivityPage /></Lazy>} />
         </Route>

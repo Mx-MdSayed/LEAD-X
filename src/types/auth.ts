@@ -15,7 +15,7 @@ export interface User extends Timestamps {
   status: UserStatus
 }
 
-export type TenantStatus = 'active' | 'suspended' | 'archived'
+export type TenantStatus = 'active' | 'trial' | 'suspended' | 'cancelled' | 'archived'
 
 export interface Tenant extends Timestamps {
   id: UUID
@@ -23,6 +23,10 @@ export interface Tenant extends Timestamps {
   slug: string
   ownerUserId: UUID
   status: TenantStatus
+  /** Linked subscription plan id when known — never trust client overrides */
+  planId?: string | null
+  logoUrl?: string | null
+  defaultTimezone?: string
 }
 
 export type TenantMemberStatus = 'invited' | 'active' | 'suspended' | 'removed'
@@ -32,6 +36,8 @@ export interface TenantMember extends Timestamps {
   tenantId: UUID
   userId: UUID
   role: Role
+  /** Optional role catalog id for future CUSTOM roles */
+  roleId?: string | null
   status: TenantMemberStatus
   invitedBy: UUID | null
   invitedAt: ISODateString | null
@@ -59,13 +65,31 @@ export interface TeamInvitation {
   tenantId: UUID
   email: string
   role: Role
-  /** Opaque reference — never log or display the raw secret */
-  tokenRef: string
+  roleId?: string | null
+  /** SHA-256 hash of raw invitation token — never store raw token */
+  tokenHash: string
+  /** @deprecated prefer tokenHash */
+  tokenRef?: string
   status: InvitationStatus
   invitedBy: UUID
   expiresAt: ISODateString
+  acceptedAt?: ISODateString | null
   createdAt: ISODateString
   updatedAt: ISODateString
+}
+
+/** Workspace / tenant settings (Prompt 15) */
+export interface WorkspaceSettings extends Timestamps {
+  id: UUID
+  tenantId: UUID
+  displayName: string
+  logoUrl: string | null
+  defaultTimezone: string
+  defaultLeadQualityThreshold: number
+  defaultNotificationEnabled: boolean
+  /** When true, non-OWNER/ADMIN users require business_memberships */
+  enforceBusinessScope: boolean
+  invitationExpiryDays: number
 }
 
 export interface AuthSession {

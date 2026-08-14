@@ -35,6 +35,7 @@ import {
   requireAuthContext,
   requirePermission,
   requireTenantBusiness,
+  requireActiveTenantOperational,
 } from '@/services/session/context'
 
 const capacityReservations = new Map<
@@ -184,6 +185,7 @@ export const campaignAutomationService = {
     await delay(20)
     const ctx = requireAuthContext()
     requirePermission(ctx, 'campaign.update')
+    requireActiveTenantOperational(ctx)
     const campaign = seedData.campaigns.find((c) => c.id === campaignId)
     if (!campaign || campaign.tenantId !== ctx.tenant.id) {
       throw new AppError('Campaign not found', { code: 'not_found', status: 404 })

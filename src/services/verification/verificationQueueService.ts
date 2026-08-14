@@ -18,6 +18,7 @@ import {
   requireAuthContext,
   requirePermission,
   requireTenantBusiness,
+  requireActiveTenantOperational,
 } from '@/services/session/context'
 import {
   allProfileChecks,
@@ -35,6 +36,7 @@ import { outcomesToSignals } from './signalMapper'
 import { verificationPolicyService } from './verificationPolicyService'
 import { notificationService } from '@/services/notifications/notificationService'
 import { verificationProviderRegistry } from './verificationProviderRegistry'
+import { permissionService } from '@/services/permissions/permissionService'
 
 function ensureArrays() {
   if (!seedData.leadVerificationJobs) seedData.leadVerificationJobs = []
@@ -320,6 +322,7 @@ export const verificationQueueService = {
     ensureArrays()
     const ctx = requireAuthContext()
     requirePermission(ctx, 'lead.verify')
+    requireActiveTenantOperational(ctx)
     const lead = requireLead(ctx, leadId)
     requireTenantBusiness(ctx, lead.businessId, { allowArchived: true })
 
@@ -503,7 +506,15 @@ export const verificationQueueService = {
     ensureArrays()
     const ctx = requireAuthContext()
     requirePermission(ctx, 'lead.verify')
+    requireActiveTenantOperational(ctx)
     const unique = [...new Set(input.leadIds)].slice(0, 100)
+    const authz = permissionService.authorizeBulkLeadIds(unique)
+    if (authz.denied.length > 0) {
+      throw new AppError('One or more leads are unavailable', {
+        code: 'not_found',
+        status: 404,
+      })
+    }
 
     const credit = await verificationCreditService.canVerify(ctx.tenant.id, unique.length || 1)
     if (!credit.allowed) {

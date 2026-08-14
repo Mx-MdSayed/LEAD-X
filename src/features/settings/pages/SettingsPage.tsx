@@ -33,6 +33,13 @@ export function SettingsPage() {
                   Security
                 </Button>
               </Link>
+              {can('settings.view') ? (
+                <Link to="/app/settings/workspace">
+                  <Button variant="outline" size="sm">
+                    Workspace
+                  </Button>
+                </Link>
+              ) : null}
             </div>
           </CardBody>
         </Card>
