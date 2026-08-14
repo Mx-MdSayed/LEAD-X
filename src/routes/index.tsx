@@ -91,6 +91,11 @@ const CampaignEditPage = lazy(() =>
 const LeadsPage = lazy(() =>
   import('@/features/leads/pages/LeadsPage').then((m) => ({ default: m.LeadsPage })),
 )
+const VerificationPage = lazy(() =>
+  import('@/features/verification/pages/VerificationPage').then((m) => ({
+    default: m.VerificationPage,
+  })),
+)
 const LeadDetailPage = lazy(() =>
   import('@/features/leads/pages/LeadDetailPage').then((m) => ({ default: m.LeadDetailPage })),
 )
@@ -226,6 +231,7 @@ export function AppRouter() {
             <Route path="campaigns/:campaignId/edit" element={<Lazy><CampaignEditPage /></Lazy>} />
             <Route path="leads" element={<Lazy><LeadsPage /></Lazy>} />
             <Route path="leads/:leadId" element={<Lazy><LeadDetailPage /></Lazy>} />
+            <Route path="verification" element={<Lazy><VerificationPage /></Lazy>} />
             <Route path="saved-leads" element={<Lazy><SavedLeadsPage /></Lazy>} />
             <Route path="analytics" element={<Lazy><AnalyticsPage /></Lazy>} />
             <Route path="team" element={<Lazy><TeamPage /></Lazy>} />

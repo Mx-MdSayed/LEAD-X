@@ -23,6 +23,9 @@ export const LEAD_VERIFICATION_STATUSES = {
   VERIFIED: 'verified',
   PARTIALLY_VERIFIED: 'partially_verified',
   FAILED: 'failed',
+  UNVERIFIABLE: 'unverifiable',
+  EXPIRED: 'expired',
+  /** @deprecated prefer unverifiable — retained for Prompt 05 compatibility */
   UNAVAILABLE: 'unavailable',
 } as const
 
@@ -152,12 +155,21 @@ export interface Lead extends Timestamps {
   sourceRef: string | null
   status: LeadStatus
   verificationStatus: LeadVerificationStatus
-  /** Overall Lead Quality Score — null until scored */
+  /** Overall Lead Quality Score — null until scored (Prompt 06). Distinct from trustScore. */
   qualityScore: number | null
   relevanceScore: number | null
   intentScore: number | null
   qualificationStatus: import('./qualification').QualificationStatus | null
   qualityClassification: import('./qualification').QualityClassification | null
+  /**
+   * Trust Score 0–100 — data reliability/consistency (Prompt 11).
+   * Not conversion probability and not Lead Quality Score.
+   */
+  trustScore?: number | null
+  lastVerifiedAt?: ISODateString | null
+  verificationExpiresAt?: ISODateString | null
+  freshnessStatus?: import('./verificationTrust').DataFreshnessStatus | null
+  duplicateRisk?: import('./verificationTrust').DuplicateRiskLevel | null
   deliveryStatus: import('./delivery').LeadDeliveryStatus
   deliveredAt: ISODateString | null
   isSaved: boolean

@@ -695,6 +695,12 @@ export const seedData = {
   leadVerificationHistory: [] as import('@/types').LeadVerificationHistory[],
   leadVerificationResults: [] as import('@/types').LeadVerificationResult[],
   leadDataFreshness: [] as import('@/types').LeadDataFreshness[],
+  leadVerifications: [] as import('@/types').LeadVerificationRecord[],
+  leadVerificationSignals: [] as import('@/types').LeadVerificationSignal[],
+  verificationBatchJobs: [] as import('@/types').VerificationBatchJob[],
+  verificationPolicies: [] as import('@/types').VerificationPolicy[],
+  leadVerificationReviews: [] as import('@/types').LeadVerificationReview[],
+  leadVerificationOverrides: [] as import('@/types').LeadVerificationOverride[],
 
   leadQualificationResults: [] as import('@/types').LeadQualificationResult[],
   leadQualificationHistory: [] as import('@/types').LeadQualificationHistory[],

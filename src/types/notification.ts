@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = {
   SUBSCRIPTION_RENEWAL: 'subscription_renewal',
   PAYMENT_SUCCESS: 'payment_success',
   PAYMENT_FAILURE: 'payment_failure',
+  VERIFICATION_COMPLETED: 'verification_completed',
   SYSTEM: 'system',
 } as const
 

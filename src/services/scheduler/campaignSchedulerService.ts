@@ -28,6 +28,7 @@ import { leadDiscoveryJobService } from '@/services/leads/leadDiscoveryService'
 import { verificationQueueService } from '@/services/verification/verificationQueueService'
 import { aiQualificationService } from '@/services/ai/aiQualificationService'
 import { leadDeliveryService } from '@/services/delivery/leadDeliveryService'
+import { deliveryPolicyService } from '@/services/verification/deliveryPolicyService'
 import { creditCheckService } from '@/services/credits/creditCheckService'
 import { notificationService } from '@/services/notifications/notificationService'
 import { leadProviderConfig } from '@/config/leadProvider'
@@ -611,7 +612,12 @@ async function executeCampaignPipeline(input: {
 
       try {
         await withActorToken(input.actorUserId, async () => {
-          await leadDeliveryService.deliverLead(lead.id, { scheduleJobId: scheduleJob.id })
+          const refreshed = seedData.leads.find((l) => l.id === lead.id)
+          if (!refreshed) return
+          if (deliveryPolicyService.canDeliver(refreshed)) {
+            await leadDeliveryService.deliverLead(lead.id, { scheduleJobId: scheduleJob.id })
+          }
+          // FAILED / blocked by policy — do not deliver as high-confidence
         })
       } catch {
         // Delivery failure for one lead should not fail the job

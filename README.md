@@ -400,6 +400,35 @@ Implemented on top of Prompt 09:
 
 ---
 
+## Prompt 11 — Lead Verification + Trust + Data Quality Engine
+
+Implemented on top of Prompt 10 (extends Prompt 05 verification — does not rebuild it):
+
+- Pipeline stages remain separate: Discovery → Normalization → Dedup → **Verification** → Trust → AI Qualification → Delivery
+- Statuses: pending, in_progress, verified, partially_verified, failed, unverifiable, expired
+- `lead_verifications` + `lead_verification_signals` (PASS/FAIL/PARTIAL/UNKNOWN/NOT_CHECKED; UNKNOWN ≠ FAIL)
+- Trust Score (0–100, configurable weights) **≠** Verification Confidence **≠** Lead Quality Score
+- Website / email format / phone format / address / location / category / source reliability / freshness / duplicate risk
+- Email deliverability & phone reachability default to UNKNOWN (no unsolicited mail/calls)
+- `verification_policies` (required/optional signals, min score, deliveryPolicy)
+- Manual review + auditable override (signals never overwritten)
+- Reverification preserves history; expiry → EXPIRED (lead not deleted)
+- Batch jobs (`verification_batch_jobs`) + `/app/verification` queue UI
+- Credits: wired to Prompt 08 `creditService` reserve → consume / release
+- Delivery policy gate: ONLY_VERIFIED / VERIFIED_OR_PARTIAL / ALL_DISCOVERED
+- Provider registry abstraction (mock email/phone/domain/address adapters)
+- Schema: `docs/schema-prompt11.sql`
+- Tests: `src/tests/prompt11.test.ts`
+
+### Intentionally deferred (Prompt 12+)
+
+- Live paid email/phone reachability providers with server secrets
+- AI qualification gate UX refinements consuming verification status
+- Full DNS/HTTPS live probes from production workers
+- Admin CRUD UI for verification policy templates
+
+---
+
 ## License
 
 Proprietary — LeadX

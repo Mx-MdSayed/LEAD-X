@@ -208,7 +208,7 @@ describe('RULE ENGINE + SCORE', () => {
     }
   })
 
-  it('returns unavailable without inventing a score when provider down', () => {
+  it('returns unverifiable without inventing a score when provider down', () => {
     const evaluation = verificationRuleEngine.evaluateLead({
       leadId: 'x',
       tenantId: 't',
@@ -217,7 +217,7 @@ describe('RULE ENGINE + SCORE', () => {
       profileId: 'standard',
       providerUnavailable: true,
     })
-    expect(evaluation.status).toBe('unavailable')
+    expect(evaluation.status).toBe('unverifiable')
     expect(evaluation.confidenceScore).toBeNull()
   })
 
@@ -277,6 +277,7 @@ describe('VERIFICATION JOBS + SECURITY', () => {
       'verified',
       'partially_verified',
       'failed',
+      'unverifiable',
       'unavailable',
     ]).toContain(lead.verificationStatus)
     expect(lead.verificationStatus).not.toBe('pending')

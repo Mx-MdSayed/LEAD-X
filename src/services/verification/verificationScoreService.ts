@@ -12,7 +12,13 @@ export const verificationScoreService = {
     status: LeadVerificationStatus
     weights?: VerificationWeights
   }): number | null {
-    if (input.status === 'unavailable' || input.status === 'pending' || input.status === 'in_progress') {
+    if (
+      input.status === 'unavailable' ||
+      input.status === 'unverifiable' ||
+      input.status === 'expired' ||
+      input.status === 'pending' ||
+      input.status === 'in_progress'
+    ) {
       return null
     }
 

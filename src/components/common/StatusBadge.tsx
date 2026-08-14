@@ -41,6 +41,8 @@ const verificationTone: Record<
   verified: 'success',
   partially_verified: 'brand',
   failed: 'danger',
+  unverifiable: 'neutral',
+  expired: 'warning',
   unavailable: 'neutral',
 }
 
@@ -76,7 +78,13 @@ export function LeadStatusBadge({ status }: { status: LeadStatus }) {
 }
 
 export function VerificationStatusBadge({ status }: { status: LeadVerificationStatus }) {
-  return <Badge tone={verificationTone[status]}>{status.replace(/_/g, ' ')}</Badge>
+  const label =
+    status === 'unavailable'
+      ? 'unverifiable'
+      : status === 'partially_verified'
+        ? 'partially verified'
+        : status.replace(/_/g, ' ')
+  return <Badge tone={verificationTone[status] ?? 'neutral'}>{label}</Badge>
 }
 
 export function QualificationStatusBadge({

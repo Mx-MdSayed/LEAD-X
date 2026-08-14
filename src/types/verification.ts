@@ -131,6 +131,7 @@ export interface LeadVerificationResult {
   jobId: UUID
   status: LeadVerificationStatus
   verifiedAt: ISODateString | null
+  expiresAt?: ISODateString | null
   passedChecks: VerificationCheckType[]
   failedChecks: VerificationCheckType[]
   unknownChecks: VerificationCheckType[]
@@ -139,6 +140,15 @@ export interface LeadVerificationResult {
   evidenceCount: number
   /** Verification Confidence Score 0–100 — null if insufficient evidence */
   confidenceScore: number | null
+  /**
+   * Trust Score 0–100 — data reliability/consistency (Prompt 11).
+   * Distinct from confidenceScore and from Lead Quality Score.
+   */
+  trustScore?: number | null
+  trustBreakdown?: import('./verificationTrust').TrustScoreBreakdown | null
+  verificationRecordId?: UUID | null
+  duplicateRisk?: import('./verificationTrust').DuplicateRiskLevel | null
+  freshnessStatus?: import('./verificationTrust').DataFreshnessStatus | null
 }
 
 export interface LeadVerificationHistory {
@@ -159,6 +169,9 @@ export interface LeadDataFreshness {
   lastDiscoveredAt: ISODateString | null
   lastVerifiedAt: ISODateString | null
   nextVerificationAt: ISODateString | null
+  firstSeenAt?: ISODateString | null
+  lastSeenAt?: ISODateString | null
+  freshnessStatus?: import('./verificationTrust').DataFreshnessStatus | null
 }
 
 export interface VerificationEvaluation {
@@ -169,6 +182,8 @@ export interface VerificationEvaluation {
   evidence: LeadVerificationEvidence[]
   explanation: string
   confidenceScore: number | null
+  trustScore?: number | null
+  trustBreakdown?: import('./verificationTrust').TrustScoreBreakdown | null
 }
 
 export interface VerificationWeights {
