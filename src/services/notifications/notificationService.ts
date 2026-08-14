@@ -140,17 +140,17 @@ export const notificationService = {
         type: 'new_leads_available',
         title: 'New leads found',
         body: `${input.newLeads} new lead${input.newLeads === 1 ? '' : 's'} were found for ${input.campaignName}.`,
-        href: `/app/leads?campaignId=${input.campaignId}&inbox=new_today`,
+        href: `/app/leads/today?campaignId=${input.campaignId}`,
         metadata: { campaignId: input.campaignId, newLeads: input.newLeads },
       })
       await this.create({
         tenantId: input.tenantId,
         userId: input.userId,
         type: 'daily_lead_summary',
-        title: 'Daily lead summary',
-        body: `${input.newLeads} new matching leads for ${input.campaignName}.`,
-        href: `/app/campaigns/${input.campaignId}`,
-        metadata: { campaignId: input.campaignId, newLeads: input.newLeads },
+        title: 'LeadX Daily Lead Report',
+        body: `Campaign: ${input.campaignName}. New leads: ${input.newLeads}. Open dashboard to view leads.`,
+        href: `/app/leads/today?campaignId=${input.campaignId}`,
+        metadata: { campaignId: input.campaignId, newLeads: input.newLeads, subject: 'LeadX Daily Lead Report' },
         channel: 'email',
       })
     } else {
@@ -160,10 +160,103 @@ export const notificationService = {
         type: 'daily_lead_summary',
         title: 'Daily lead search completed',
         body: `Today's lead search completed. No new matching leads were found for ${input.campaignName}.`,
-        href: `/app/campaigns/${input.campaignId}`,
+        href: `/app/campaigns/${input.campaignId}/automation`,
         metadata: { campaignId: input.campaignId, newLeads: 0 },
       })
     }
+  },
+
+  async notifyAutomationCompleted(input: {
+    tenantId: string
+    userId: string
+    campaignId: string
+    campaignName: string
+    discovered: number
+    verified: number
+    qualified: number
+    delivered: number
+    emailDigest?: boolean
+  }): Promise<void> {
+    const body = `Your daily lead generation is complete. ${input.discovered} leads discovered, ${input.verified} verified, ${input.qualified} qualified, ${input.delivered} delivered.`
+    await this.create({
+      tenantId: input.tenantId,
+      userId: input.userId,
+      type: 'automation_completed',
+      title: 'Daily lead generation complete',
+      body,
+      href: `/app/leads/today?campaignId=${input.campaignId}`,
+      metadata: { ...input },
+    })
+    if (input.delivered > 0) {
+      await this.create({
+        tenantId: input.tenantId,
+        userId: input.userId,
+        type: 'leads_ready',
+        title: 'New leads ready',
+        body: `${input.delivered} suitable lead${input.delivered === 1 ? '' : 's'} delivered for ${input.campaignName}.`,
+        href: `/app/leads/today?campaignId=${input.campaignId}`,
+        metadata: { campaignId: input.campaignId, delivered: input.delivered },
+      })
+    }
+    if (input.emailDigest !== false) {
+      await this.create({
+        tenantId: input.tenantId,
+        userId: input.userId,
+        type: 'daily_lead_summary',
+        title: 'LeadX Daily Lead Report',
+        body: `Campaign: ${input.campaignName}\nNew Leads: ${input.delivered}\nVerified: ${input.verified}\nQualified: ${input.qualified}\nDelivered: ${input.delivered}`,
+        href: `/app/leads/today?campaignId=${input.campaignId}`,
+        metadata: {
+          subject: 'LeadX Daily Lead Report',
+          discovered: input.discovered,
+          verified: input.verified,
+          qualified: input.qualified,
+          delivered: input.delivered,
+          campaignId: input.campaignId,
+          campaignName: input.campaignName,
+        },
+        channel: 'email',
+      })
+    }
+  },
+
+  async notifyAutomationFailed(input: {
+    tenantId: string
+    userId: string
+    campaignId: string
+    campaignName: string
+    message: string
+  }): Promise<void> {
+    await this.create({
+      tenantId: input.tenantId,
+      userId: input.userId,
+      type: 'automation_failed',
+      title: 'Automation run failed',
+      body: `${input.campaignName}: ${input.message}`,
+      href: `/app/campaigns/${input.campaignId}/automation`,
+      metadata: { campaignId: input.campaignId },
+    })
+  },
+
+  async notifyLimitReached(input: {
+    tenantId: string
+    userId: string
+    campaignId: string
+    campaignName: string
+    kind: 'daily' | 'monthly'
+  }): Promise<void> {
+    await this.create({
+      tenantId: input.tenantId,
+      userId: input.userId,
+      type: 'limit_reached',
+      title: 'Daily lead generation limit reached',
+      body:
+        input.kind === 'daily'
+          ? `Daily lead generation limit reached for ${input.campaignName}.`
+          : `Monthly lead limit reached for ${input.campaignName}.`,
+      href: `/app/billing`,
+      metadata: { campaignId: input.campaignId, kind: input.kind },
+    })
   },
 
   async notifyCampaignFailure(input: {
@@ -201,8 +294,8 @@ export const notificationService = {
         tenantId,
         userId,
         type: 'credit_low',
-        title: 'Lead credits running low',
-        body: 'Your lead credits are running low.',
+        title: 'Verification/AI credits running low',
+        body: 'Your verification/AI credits are running low.',
         href: '/app/subscription',
         metadata: { remaining, ratio },
       })

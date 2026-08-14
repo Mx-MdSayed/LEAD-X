@@ -50,6 +50,8 @@ export interface SubscriptionPlanConfig {
   verificationLimit: number | null
   exportLimit: number | null
   teamMemberLimit: number | null
+  /** Manual Run Now allowance per billing period (null = unlimited / not separately capped) */
+  manualRunsLimit: number | null
   limits: PlanLimitDefinition[]
   featureFlags: Partial<Record<PlanFeatureKey, boolean>>
   features: string[]
@@ -82,6 +84,7 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
     verificationLimit: 25,
     exportLimit: 5,
     teamMemberLimit: 1,
+    manualRunsLimit: 5,
     periodCreditAllocation: 50,
     limits: [
       { feature: 'businesses', limitValue: 1, unlimited: false },
@@ -129,6 +132,7 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
     verificationLimit: 100,
     exportLimit: 50,
     teamMemberLimit: 2,
+    manualRunsLimit: 10,
     periodCreditAllocation: 250,
     limits: [
       { feature: 'businesses', limitValue: 1, unlimited: false },
@@ -175,6 +179,7 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
     verificationLimit: 400,
     exportLimit: 200,
     teamMemberLimit: 5,
+    manualRunsLimit: 30,
     periodCreditAllocation: 750,
     limits: [
       { feature: 'businesses', limitValue: 3, unlimited: false },
@@ -221,6 +226,7 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
     verificationLimit: 1200,
     exportLimit: 1000,
     teamMemberLimit: 15,
+    manualRunsLimit: 75,
     periodCreditAllocation: 2000,
     limits: [
       { feature: 'businesses', limitValue: 10, unlimited: false },
@@ -267,6 +273,7 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, SubscriptionPlanConfig> = {
     verificationLimit: null,
     exportLimit: null,
     teamMemberLimit: null,
+    manualRunsLimit: null,
     periodCreditAllocation: 10000,
     limits: [
       { feature: 'businesses', limitValue: null, unlimited: true },

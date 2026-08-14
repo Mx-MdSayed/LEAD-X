@@ -452,6 +452,30 @@ Implemented on top of Prompt 11 (extends Prompt 06 — does not rebuild):
 
 ---
 
+## Prompt 13 — Daily Automatic Lead Generation + Scheduler + Lead Delivery
+
+Extends Prompt 07 scheduler (does not rebuild). Customer activates a campaign once; the server-side worker discovers → normalizes → dedupes → verifies → qualifies → quality-gates → delivers → notifies on schedule.
+
+- `campaign_automation_settings` — target/max daily leads, timezone, quality/trust thresholds, `AUTO_DELIVER` / `REVIEW_FIRST`, `QUALITY_FIRST` mode
+- `automation_runs` + `automationRunKey` idempotency (`campaignId|localDate|scheduleId`) + `automation_run_stages`
+- `campaign_exclusions` / do-not-deliver (LEAD, DOMAIN, PHONE, EMAIL, KEYWORD)
+- Plan/credit/daily capacity checks before paid ops; `LIMIT_REACHED` events; fairness by campaign priority
+- Missed-run handling (`MISSED`) with optional single catch-up — never multi-day backfill
+- UI: `/app/leads/today`, `/app/campaigns/:id/automation`, `/app/automation/history`, `/admin/automation`
+- Notifications: `LEADS_READY`, `AUTOMATION_COMPLETED` / `FAILED`, `LIMIT_REACHED`, email digest foundation
+- Schema: `docs/schema-prompt13.sql` · Tests: `src/tests/prompt13.test.ts`
+- No fabricated leads; daily targets are goals, not guarantees
+
+### Intentionally deferred (Prompt 14+)
+
+- Durable job queue (Redis/BullMQ) beyond in-process worker
+- WhatsApp / SMS / push notification providers
+- CUSTOM_INTERVAL calendar UI
+- Cross-tenant marketplace lead sharing
+- Advanced catch-up policies and owner override tooling
+
+---
+
 ## License
 
 Proprietary — LeadX

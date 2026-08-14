@@ -718,6 +718,10 @@ export const seedData = {
   campaignDailyStats: [] as import('@/types').CampaignDailyStats[],
   leadDeliveries: [] as import('@/types').LeadDeliveryRecord[],
   notificationPreferences: [] as import('@/types').NotificationPreferences[],
+  campaignAutomationSettings: [] as import('@/types').CampaignAutomationSettings[],
+  automationRuns: [] as import('@/types').AutomationRun[],
+  automationRunStages: [] as import('@/types').AutomationRunStage[],
+  campaignExclusions: [] as import('@/types').CampaignExclusion[],
 
   leadActivities: [] as import('@/types').LeadActivity[],
 

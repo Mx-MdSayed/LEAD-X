@@ -30,7 +30,11 @@ function requireLead(ctx: { tenant: { id: string } }, leadId: string): Lead {
 export const leadDeliveryService = {
   async deliverLead(
     leadId: string,
-    options?: { scheduleJobId?: string | null; skipPolicyGate?: boolean },
+    options?: {
+      scheduleJobId?: string | null
+      skipPolicyGate?: boolean
+      automationRunId?: string | null
+    },
   ): Promise<LeadDeliveryRecord> {
     await delay(10)
     ensureArrays()
@@ -50,7 +54,7 @@ export const leadDeliveryService = {
     }
 
     const existing = seedData.leadDeliveries.find((d) => d.leadId === lead.id)
-    if (existing && existing.status !== 'pending') {
+    if (existing && existing.status !== 'pending' && existing.status !== 'review') {
       return existing
     }
 
@@ -62,6 +66,9 @@ export const leadDeliveryService = {
       campaignId: lead.campaignId,
       leadId: lead.id,
       scheduleJobId: options?.scheduleJobId ?? null,
+      automationRunId: options?.automationRunId ?? null,
+      qualityScore: lead.qualityScore,
+      trustScore: lead.trustScore ?? null,
       status: 'pending',
       deliveredAt: null,
       viewedAt: null,
@@ -72,7 +79,10 @@ export const leadDeliveryService = {
     record.status = 'delivered'
     record.deliveredAt = now
     record.updatedAt = now
+    record.qualityScore = lead.qualityScore
+    record.trustScore = lead.trustScore ?? null
     if (options?.scheduleJobId) record.scheduleJobId = options.scheduleJobId
+    if (options?.automationRunId) record.automationRunId = options.automationRunId
 
     lead.deliveryStatus = 'delivered'
     lead.deliveredAt = now
@@ -88,11 +98,58 @@ export const leadDeliveryService = {
       action: AUDIT_ACTIONS.LEAD_DELIVERED,
       entityType: 'lead',
       entityId: lead.id,
-      metadata: { scheduleJobId: record.scheduleJobId },
+      metadata: {
+        scheduleJobId: record.scheduleJobId,
+        automationRunId: record.automationRunId,
+      },
       timestamp: now,
       ipAddress: null,
     })
 
+    return record
+  },
+
+  async queueForReview(
+    leadId: string,
+    options?: { scheduleJobId?: string | null; automationRunId?: string | null },
+  ): Promise<LeadDeliveryRecord> {
+    await delay(10)
+    ensureArrays()
+    const ctx = requireAuthContext()
+    requirePermission(ctx, 'lead.update')
+    const lead = requireLead(ctx, leadId)
+    requireTenantBusiness(ctx, lead.businessId, { allowArchived: true })
+
+    const existing = seedData.leadDeliveries.find((d) => d.leadId === lead.id)
+    if (existing && (existing.status === 'delivered' || existing.status === 'viewed')) {
+      return existing
+    }
+    const now = new Date().toISOString()
+    const record: LeadDeliveryRecord = existing ?? {
+      id: `ldel_${crypto.randomUUID()}`,
+      tenantId: lead.tenantId,
+      businessId: lead.businessId,
+      campaignId: lead.campaignId,
+      leadId: lead.id,
+      scheduleJobId: options?.scheduleJobId ?? null,
+      automationRunId: options?.automationRunId ?? null,
+      qualityScore: lead.qualityScore,
+      trustScore: lead.trustScore ?? null,
+      status: 'review',
+      deliveredAt: null,
+      viewedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    }
+    record.status = 'review'
+    record.updatedAt = now
+    record.qualityScore = lead.qualityScore
+    record.trustScore = lead.trustScore ?? null
+    if (options?.scheduleJobId) record.scheduleJobId = options.scheduleJobId
+    if (options?.automationRunId) record.automationRunId = options.automationRunId
+    lead.deliveryStatus = 'pending'
+    lead.updatedAt = now
+    if (!existing) seedData.leadDeliveries.unshift(record)
     return record
   },
 

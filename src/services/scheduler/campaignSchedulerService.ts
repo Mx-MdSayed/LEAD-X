@@ -32,6 +32,9 @@ import { deliveryPolicyService } from '@/services/verification/deliveryPolicySer
 import { creditCheckService } from '@/services/credits/creditCheckService'
 import { notificationService } from '@/services/notifications/notificationService'
 import { leadProviderConfig } from '@/config/leadProvider'
+import { campaignAutomationService } from '@/services/automation/campaignAutomationService'
+import { planLimitService } from '@/services/limits/planLimitService'
+import { AUTOMATION_RUN_STATUSES, AUTOMATION_STAGES, STAGE_STATUSES } from '@/types'
 
 const scheduleCreditReservations = new Map<
   string,
@@ -42,6 +45,10 @@ function ensureArrays() {
   if (!seedData.campaignScheduleJobs) seedData.campaignScheduleJobs = []
   if (!seedData.campaignDailyStats) seedData.campaignDailyStats = []
   if (!seedData.leadDeliveries) seedData.leadDeliveries = []
+  if (!seedData.campaignAutomationSettings) seedData.campaignAutomationSettings = []
+  if (!seedData.automationRuns) seedData.automationRuns = []
+  if (!seedData.automationRunStages) seedData.automationRunStages = []
+  if (!seedData.campaignExclusions) seedData.campaignExclusions = []
 }
 
 function requireCampaign(ctx: { tenant: { id: string } }, campaignId: string): Campaign {
@@ -358,6 +365,32 @@ async function executeCampaignPipeline(input: {
       'Archived — skipped.',
     )
   }
+  if (campaign.status === 'completed') {
+    return toSummary(
+      createSkippedJob({
+        campaign,
+        scheduledFor: input.scheduledFor,
+        skipReason: 'CAMPAIGN_ARCHIVED',
+        triggeredBy: input.triggeredBy,
+        message: 'Completed campaigns cannot run automation.',
+      }),
+      'Completed — skipped.',
+    )
+  }
+
+  const automationSettings = campaignAutomationService.ensureDefaults(campaign)
+  if (input.triggeredBy === 'scheduler' && !automationSettings.enabled) {
+    return toSummary(
+      createSkippedJob({
+        campaign,
+        scheduledFor: input.scheduledFor,
+        skipReason: 'SCHEDULE_DISABLED',
+        triggeredBy: input.triggeredBy,
+        message: 'Automation is disabled for this campaign.',
+      }),
+      'Automation disabled — skipped.',
+    )
+  }
 
   // Business status gate — archived/paused businesses cannot generate leads
   const business = seedData.businesses.find((b) => b.id === campaign.businessId)
@@ -471,7 +504,92 @@ async function executeCampaignPipeline(input: {
   }
 
   const remainingDaily = Math.max(0, dailyLimit - dailyNewLeadCount(campaign))
-  const limit = Math.min(remainingDaily, leadProviderConfig.standardDiscoveryLimit)
+  const targetCap = campaignAutomationService.resolveRunLeadCap(campaign, automationSettings)
+  const planDaily = await planLimitService.canUseFeature(campaign.tenantId, 'daily_leads')
+  if (!planDaily.allowed) {
+    const skip = createSkippedJob({
+      campaign,
+      scheduledFor: input.scheduledFor,
+      skipReason: 'PLAN_LIMIT_REACHED',
+      triggeredBy: input.triggeredBy,
+      message: 'Daily lead generation limit reached.',
+    })
+    await notificationService.notifyLimitReached({
+      tenantId: campaign.tenantId,
+      userId: input.actorUserId,
+      campaignId: campaign.id,
+      campaignName: campaign.name,
+      kind: 'daily',
+    })
+    audit(
+      { user: { id: input.actorUserId }, tenant: { id: campaign.tenantId } },
+      AUDIT_ACTIONS.AUTOMATION_LIMIT_REACHED,
+      campaign,
+      { reason: planDaily.reason },
+    )
+    return toSummary(skip, 'Daily lead generation limit reached.')
+  }
+
+  const capacity = campaignAutomationService.reserveDailyCapacity({
+    tenantId: campaign.tenantId,
+    campaignId: campaign.id,
+    timezone: automationSettings.timezone,
+    amount: Math.min(remainingDaily, targetCap, automationSettings.maxDailyLeads),
+  })
+  if (!capacity.ok) {
+    const skip = createSkippedJob({
+      campaign,
+      scheduledFor: input.scheduledFor,
+      skipReason: 'DAILY_LIMIT_REACHED',
+      triggeredBy: input.triggeredBy,
+      message: capacity.reason ?? 'Daily lead generation limit reached.',
+    })
+    await notificationService.notifyLimitReached({
+      tenantId: campaign.tenantId,
+      userId: input.actorUserId,
+      campaignId: campaign.id,
+      campaignName: campaign.name,
+      kind: 'daily',
+    })
+    return toSummary(skip, capacity.reason ?? 'Daily limit reached.')
+  }
+
+  const limit = Math.min(
+    capacity.reserved,
+    remainingDaily,
+    automationSettings.maxDailyLeads,
+    leadProviderConfig.standardDiscoveryLimit,
+  )
+
+  const runDate = dateKeyInTimezone(new Date(input.scheduledFor), automationSettings.timezone)
+  const scheduleId = campaign.id
+  const automationRunKeyExisting = campaignAutomationService.findExistingRun(
+    `${campaign.id}|${runDate}|${scheduleId}`,
+  )
+  if (
+    automationRunKeyExisting &&
+    automationRunKeyExisting.status !== AUTOMATION_RUN_STATUSES.FAILED &&
+    automationRunKeyExisting.status !== AUTOMATION_RUN_STATUSES.CANCELLED &&
+    automationRunKeyExisting.status !== AUTOMATION_RUN_STATUSES.SKIPPED
+  ) {
+    campaignAutomationService.releaseDailyCapacity(campaign.id, automationSettings.timezone)
+    if (input.triggeredBy === 'manual') {
+      throw new AppError(
+        "Today's automation run already exists for this campaign. Duplicate Run Now is blocked.",
+        { code: 'duplicate_automation_run', status: 409 },
+      )
+    }
+    return toSummary(
+      createSkippedJob({
+        campaign,
+        scheduledFor: input.scheduledFor,
+        skipReason: 'DUPLICATE_JOB',
+        triggeredBy: input.triggeredBy,
+        message: 'Idempotent: automation run already exists for this period.',
+      }),
+      'Duplicate automation run prevented.',
+    )
+  }
 
   // Cost control — estimate before provider call
   const estimatedCost = schedulerAdminConfig.estimatedCreditsPerRun
@@ -483,6 +601,7 @@ async function executeCampaignPipeline(input: {
         ? null
         : Math.max(0, account.monthlyLimit - account.usedCredits)
   if (remainingCredits != null && remainingCredits < estimatedCost) {
+    campaignAutomationService.releaseDailyCapacity(campaign.id, automationSettings.timezone)
     return toSummary(
       createSkippedJob({
         campaign,
@@ -524,6 +643,20 @@ async function executeCampaignPipeline(input: {
   }
   seedData.campaignScheduleJobs.unshift(scheduleJob)
 
+  const automationRun = campaignAutomationService.createRun({
+    campaign,
+    scheduleId,
+    runDate,
+    requestedLeads: limit,
+    triggeredBy: input.triggeredBy,
+    scheduleJobId: scheduleJob.id,
+  })
+  campaignAutomationService.markRun(automationRun, {
+    status: AUTOMATION_RUN_STATUSES.RUNNING,
+    startedAt: now,
+    scheduleJobId: scheduleJob.id,
+  })
+
   const reservationId = `sres_${scheduleJob.id}`
   let creditsUsed = 0
 
@@ -542,7 +675,13 @@ async function executeCampaignPipeline(input: {
         ? AUDIT_ACTIONS.CAMPAIGN_MANUAL_RUN
         : AUDIT_ACTIONS.CAMPAIGN_SCHEDULED_RUN,
       campaign,
-      { scheduleJobId: scheduleJob.id, scheduledFor: input.scheduledFor },
+      { scheduleJobId: scheduleJob.id, scheduledFor: input.scheduledFor, automationRunId: automationRun.id },
+    )
+    audit(
+      { user: { id: input.actorUserId }, tenant: { id: campaign.tenantId } },
+      AUDIT_ACTIONS.AUTOMATION_RUN_STARTED,
+      campaign,
+      { automationRunId: automationRun.id, runDate },
     )
 
     // Apply rotation plan note into request via existing discovery (uses campaign targeting).
@@ -552,6 +691,12 @@ async function executeCampaignPipeline(input: {
       campaign.timezone,
     )
     const planNote = discoveryStrategyService.buildQueryPlan(campaign, runIndex)
+
+    const discoveryStage = campaignAutomationService.startStage(
+      automationRun.id,
+      AUTOMATION_STAGES.DISCOVERY,
+      limit,
+    )
 
     const discoveryJob = await withActorToken(input.actorUserId, async () =>
       leadDiscoveryJobService.createJob({
@@ -567,15 +712,58 @@ async function executeCampaignPipeline(input: {
     scheduleJob.newLeads = discoveryJob.totalNewLeads
     scheduleJob.updatedAt = new Date().toISOString()
 
+    campaignAutomationService.completeStage(discoveryStage, {
+      status:
+        discoveryJob.status === 'failed'
+          ? STAGE_STATUSES.FAILED
+          : discoveryJob.status === 'partial'
+            ? STAGE_STATUSES.PARTIAL
+            : STAGE_STATUSES.COMPLETED,
+      outputCount: discoveryJob.totalFetched,
+      errorCount: discoveryJob.status === 'failed' ? 1 : 0,
+      errorMessage: discoveryJob.errorMessage,
+    })
+
+    const normStage = campaignAutomationService.startStage(
+      automationRun.id,
+      AUTOMATION_STAGES.NORMALIZATION,
+      discoveryJob.totalFetched,
+    )
+    campaignAutomationService.completeStage(normStage, {
+      status: STAGE_STATUSES.COMPLETED,
+      outputCount: discoveryJob.totalNormalized,
+    })
+    const dedupeStage = campaignAutomationService.startStage(
+      automationRun.id,
+      AUTOMATION_STAGES.DEDUPLICATION,
+      discoveryJob.totalNormalized,
+    )
+    campaignAutomationService.completeStage(dedupeStage, {
+      status: STAGE_STATUSES.COMPLETED,
+      outputCount: discoveryJob.totalNewLeads,
+      errorCount: discoveryJob.totalDuplicates,
+    })
+
     // Collect new leads from this discovery job
-    const newLeads = seedData.leads.filter((l) => l.discoveryJobId === discoveryJob.id)
+    let newLeads = seedData.leads.filter((l) => l.discoveryJobId === discoveryJob.id)
+    newLeads = newLeads.filter((l) => !campaignAutomationService.isExcluded(campaign.id, l))
+    newLeads = newLeads.filter(
+      (l) => !campaignAutomationService.wasDeliveredToCampaign(campaign.id, l.id),
+    )
 
     // Verification → Qualification → Delivery pipeline
     let verified = 0
     let qualified = 0
     let rejected = 0
+    let delivered = 0
+    let failedLeads = 0
     const qualityScores: number[] = []
 
+    const verifyStage = campaignAutomationService.startStage(
+      automationRun.id,
+      AUTOMATION_STAGES.VERIFICATION,
+      newLeads.length,
+    )
     for (const lead of newLeads) {
       try {
         await withActorToken(input.actorUserId, async () => {
@@ -591,9 +779,22 @@ async function executeCampaignPipeline(input: {
           rejected += 1
         }
       } catch {
-        // Partial verification failure — continue
+        failedLeads += 1
       }
+    }
+    campaignAutomationService.completeStage(verifyStage, {
+      status: failedLeads > 0 && verified > 0 ? STAGE_STATUSES.PARTIAL : STAGE_STATUSES.COMPLETED,
+      outputCount: verified,
+      errorCount: failedLeads,
+    })
 
+    const qualStage = campaignAutomationService.startStage(
+      automationRun.id,
+      AUTOMATION_STAGES.QUALIFICATION,
+      newLeads.length,
+    )
+    let qualErrors = 0
+    for (const lead of newLeads) {
       try {
         await withActorToken(input.actorUserId, async () => {
           await aiQualificationService.qualifyLead(lead.id)
@@ -607,22 +808,58 @@ async function executeCampaignPipeline(input: {
         }
         if (refreshed.qualityScore != null) qualityScores.push(refreshed.qualityScore)
       } catch {
-        // Qualification may fail — lead can still be delivered as pending qualification
+        qualErrors += 1
       }
+    }
+    campaignAutomationService.completeStage(qualStage, {
+      status: qualErrors > 0 && qualified > 0 ? STAGE_STATUSES.PARTIAL : STAGE_STATUSES.COMPLETED,
+      outputCount: qualified,
+      errorCount: qualErrors,
+    })
 
+    const deliveryStage = campaignAutomationService.startStage(
+      automationRun.id,
+      AUTOMATION_STAGES.DELIVERY,
+      newLeads.length,
+    )
+    const sorted = campaignAutomationService.sortForDelivery(
+      newLeads.map((l) => seedData.leads.find((x) => x.id === l.id)!).filter(Boolean),
+      automationSettings.qualityMode,
+    )
+    const deliveryCap = Math.min(limit, automationSettings.dailyLeadTarget, capacity.reserved)
+    for (const lead of sorted) {
+      if (delivered >= deliveryCap) break
       try {
         await withActorToken(input.actorUserId, async () => {
           const refreshed = seedData.leads.find((l) => l.id === lead.id)
           if (!refreshed) return
-          if (deliveryPolicyService.canDeliver(refreshed)) {
-            await leadDeliveryService.deliverLead(lead.id, { scheduleJobId: scheduleJob.id })
+          if (campaignAutomationService.isExcluded(campaign.id, refreshed)) return
+          if (!campaignAutomationService.passesQualityGate(refreshed, automationSettings)) return
+          if (!deliveryPolicyService.canDeliver(refreshed) && automationSettings.requireVerification) {
+            return
           }
-          // FAILED / blocked by policy — do not deliver as high-confidence
+          if (automationSettings.deliveryMode === 'REVIEW_FIRST') {
+            await leadDeliveryService.queueForReview(lead.id, {
+              scheduleJobId: scheduleJob.id,
+              automationRunId: automationRun.id,
+            })
+          } else {
+            await leadDeliveryService.deliverLead(lead.id, {
+              scheduleJobId: scheduleJob.id,
+              automationRunId: automationRun.id,
+            })
+          }
+          delivered += 1
         })
       } catch {
-        // Delivery failure for one lead should not fail the job
+        failedLeads += 1
       }
     }
+    campaignAutomationService.completeStage(deliveryStage, {
+      status: STAGE_STATUSES.COMPLETED,
+      outputCount: delivered,
+      errorCount: failedLeads,
+    })
 
     creditsUsed = await consumeScheduleCredits(reservationId)
     campaign.creditsUsed += creditsUsed
@@ -643,12 +880,14 @@ async function executeCampaignPipeline(input: {
     scheduleJob.rejected = rejected
     scheduleJob.creditsUsed = creditsUsed
     scheduleJob.averageQualityScore = avgQuality
+    const partial =
+      discoveryJob.status === 'partial' ||
+      (discoveryJob.totalFetched > 0 && newLeads.length < discoveryJob.totalNormalized) ||
+      (failedLeads > 0 && delivered > 0)
     scheduleJob.status =
-      discoveryJob.status === 'failed'
+      discoveryJob.status === 'failed' && delivered === 0
         ? 'failed'
-        : discoveryJob.status === 'partial' ||
-            (discoveryJob.totalFetched > 0 &&
-              newLeads.length < discoveryJob.totalNormalized)
+        : partial
           ? 'partial'
           : 'completed'
     scheduleJob.completedAt = new Date().toISOString()
@@ -672,7 +911,7 @@ async function executeCampaignPipeline(input: {
       campaign,
       discovered: discoveryJob.totalFetched,
       duplicates: discoveryJob.totalDuplicates,
-      newLeads: discoveryJob.totalNewLeads,
+      newLeads: delivered,
       verified,
       qualified,
       rejected,
@@ -680,27 +919,76 @@ async function executeCampaignPipeline(input: {
       averageQualityScore: avgQuality,
     })
 
-    await notificationService.notifyDailySummary({
-      tenantId: campaign.tenantId,
-      userId: input.actorUserId,
-      campaignId: campaign.id,
-      campaignName: campaign.name,
-      newLeads: discoveryJob.totalNewLeads,
+    campaignAutomationService.markRun(automationRun, {
+      status:
+        scheduleJob.status === 'failed'
+          ? AUTOMATION_RUN_STATUSES.FAILED
+          : scheduleJob.status === 'partial'
+            ? AUTOMATION_RUN_STATUSES.PARTIAL
+            : AUTOMATION_RUN_STATUSES.COMPLETED,
+      discoveredLeads: discoveryJob.totalFetched,
+      duplicateLeads: discoveryJob.totalDuplicates,
+      verifiedLeads: verified,
+      qualifiedLeads: qualified,
+      deliveredLeads: delivered,
+      failedLeads,
+      completedAt: scheduleJob.completedAt,
+      errorMessage: scheduleJob.errorMessage,
+    })
+
+    const notifyStage = campaignAutomationService.startStage(
+      automationRun.id,
+      AUTOMATION_STAGES.NOTIFICATION,
+      1,
+    )
+    if (automationSettings.notificationEnabled) {
+      await notificationService.notifyAutomationCompleted({
+        tenantId: campaign.tenantId,
+        userId: input.actorUserId,
+        campaignId: campaign.id,
+        campaignName: campaign.name,
+        discovered: discoveryJob.totalFetched,
+        verified,
+        qualified,
+        delivered,
+        emailDigest: automationSettings.emailDigestEnabled,
+      })
+    }
+    campaignAutomationService.completeStage(notifyStage, {
+      status: STAGE_STATUSES.COMPLETED,
+      outputCount: 1,
     })
     await notificationService.maybeNotifyLowCredits(campaign.tenantId, input.actorUserId)
 
+    audit(
+      { user: { id: input.actorUserId }, tenant: { id: campaign.tenantId } },
+      AUDIT_ACTIONS.AUTOMATION_RUN_COMPLETED,
+      campaign,
+      { automationRunId: automationRun.id, delivered },
+    )
+    audit(
+      { user: { id: input.actorUserId }, tenant: { id: campaign.tenantId } },
+      AUDIT_ACTIONS.AUTOMATION_DELIVERY_COMPLETED,
+      campaign,
+      { delivered },
+    )
+
+    campaignAutomationService.releaseDailyCapacity(campaign.id, automationSettings.timezone)
     void planNote
 
-    return toSummary(
-      scheduleJob,
-      discoveryJob.totalNewLeads === 0
+    const availabilityMsg =
+      delivered === 0
         ? discoveryJob.totalFetched === 0
           ? 'No matching records were found for this targeting.'
-          : 'No new leads after deduplication.'
-        : `Delivered ${discoveryJob.totalNewLeads} new lead(s).`,
-    )
+          : 'Only 0 leads met your current targeting and quality criteria today.'
+        : delivered < automationSettings.dailyLeadTarget
+          ? `Only ${delivered} leads met your current targeting and quality criteria today.`
+          : `${delivered} suitable leads found today.`
+
+    return toSummary(scheduleJob, availabilityMsg)
   } catch (error) {
     await releaseScheduleCredits(reservationId)
+    campaignAutomationService.releaseDailyCapacity(campaign.id, automationSettings.timezone)
     audit(
       { user: { id: input.actorUserId }, tenant: { id: campaign.tenantId } },
       AUDIT_ACTIONS.CREDITS_RELEASED,
@@ -718,6 +1006,11 @@ async function executeCampaignPipeline(input: {
     campaign.consecutiveFailures += 1
     campaign.lastRunAt = scheduleJob.completedAt
     campaign.updatedAt = scheduleJob.completedAt
+    campaignAutomationService.markRun(automationRun, {
+      status: AUTOMATION_RUN_STATUSES.FAILED,
+      completedAt: scheduleJob.completedAt,
+      errorMessage: message,
+    })
 
     if (campaign.scheduleEnabled) {
       campaign.nextRunAt = calculateNextRunAt({
@@ -734,12 +1027,20 @@ async function executeCampaignPipeline(input: {
       userId: input.actorUserId,
       tenantId: campaign.tenantId,
       businessId: campaign.businessId,
-      action: AUDIT_ACTIONS.LEAD_DISCOVERY_FAILED,
-      entityType: 'campaign_schedule_job',
-      entityId: scheduleJob.id,
+      action: AUDIT_ACTIONS.AUTOMATION_RUN_FAILED,
+      entityType: 'automation_run',
+      entityId: automationRun.id,
       metadata: { code, message },
       timestamp: scheduleJob.completedAt,
       ipAddress: null,
+    })
+
+    await notificationService.notifyAutomationFailed({
+      tenantId: campaign.tenantId,
+      userId: input.actorUserId,
+      campaignId: campaign.id,
+      campaignName: campaign.name,
+      message,
     })
 
     if (campaign.consecutiveFailures >= schedulerAdminConfig.failureErrorThreshold) {
@@ -899,14 +1200,24 @@ export const campaignSchedulerService = {
   async executeDueCampaigns(now: Date = new Date()): Promise<CampaignRunSummary[]> {
     ensureArrays()
     const results: CampaignRunSummary[] = []
-    const due = seedData.campaigns.filter((c) => {
-      defaultScheduleFields(c)
-      return (
-        c.scheduleEnabled &&
-        c.nextRunAt != null &&
-        new Date(c.nextRunAt).getTime() <= now.getTime()
-      )
-    })
+    const due = seedData.campaigns
+      .filter((c) => {
+        defaultScheduleFields(c)
+        const settings = campaignAutomationService.ensureDefaults(c)
+        return (
+          settings.enabled &&
+          c.scheduleEnabled &&
+          c.status === 'active' &&
+          c.nextRunAt != null &&
+          new Date(c.nextRunAt).getTime() <= now.getTime()
+        )
+      })
+      .sort((a, b) => {
+        const wa = campaignAutomationService.priorityWeight(a.priority)
+        const wb = campaignAutomationService.priorityWeight(b.priority)
+        if (wb !== wa) return wb - wa
+        return (a.nextRunAt ?? '').localeCompare(b.nextRunAt ?? '')
+      })
 
     for (const campaign of due) {
       const lockKey = `schedule:${campaign.id}`
@@ -927,7 +1238,45 @@ export const campaignSchedulerService = {
         if (!campaign.nextRunAt || new Date(campaign.nextRunAt) > now) {
           return null
         }
+        const settings = campaignAutomationService.ensureDefaults(campaign)
         const scheduledFor = campaign.nextRunAt
+        const missedMs = now.getTime() - new Date(scheduledFor).getTime()
+        // Missed window (> 2h): mark MISSED, optional single catch-up, never multi-day backfill
+        if (missedMs > 2 * 60 * 60 * 1000) {
+          const runDate = dateKeyInTimezone(new Date(scheduledFor), settings.timezone)
+          const run = campaignAutomationService.createRun({
+            campaign,
+            scheduleId: campaign.id,
+            runDate,
+            requestedLeads: 0,
+            triggeredBy: 'scheduler',
+          })
+          if (run.status === AUTOMATION_RUN_STATUSES.QUEUED) {
+            campaignAutomationService.markRun(run, {
+              status: AUTOMATION_RUN_STATUSES.MISSED,
+              completedAt: now.toISOString(),
+              errorMessage: 'Scheduled time missed — server unavailable or delayed.',
+            })
+          }
+          if (!settings.catchUpMissedRun) {
+            campaign.nextRunAt = calculateNextRunAt({
+              timezone: campaign.timezone,
+              preferredRunTime: campaign.preferredRunTime,
+              daysOfWeek: campaign.daysOfWeek,
+              frequency: campaign.targeting.discoveryFrequency,
+              from: now,
+            })
+            campaign.updatedAt = now.toISOString()
+            return createSkippedJob({
+              campaign,
+              scheduledFor,
+              skipReason: 'SCHEDULE_DISABLED',
+              triggeredBy: 'scheduler',
+              message: 'Missed run marked; catch-up disabled.',
+            })
+          }
+          // Single safe catch-up for current slot only
+        }
         return executeCampaignPipeline({
           campaign,
           scheduledFor,
@@ -1118,5 +1467,31 @@ export const campaignSchedulerService = {
 
   resetCredits(): void {
     scheduleCreditReservations.clear()
+    campaignAutomationService.resetCapacity()
+  },
+
+  /** Prompt 13 aliases */
+  scheduleCampaign(campaignId: string) {
+    return this.registerCampaign(campaignId)
+  },
+  pauseCampaign(campaignId: string) {
+    return this.pauseSchedule(campaignId)
+  },
+  resumeCampaign(campaignId: string) {
+    return this.resumeSchedule(campaignId)
+  },
+  async cancelCampaign(campaignId: string) {
+    const campaign = await this.pauseSchedule(campaignId)
+    const settings = campaignAutomationService.ensureDefaults(campaign)
+    settings.enabled = false
+    settings.updatedAt = new Date().toISOString()
+    return campaign
+  },
+  runDueCampaigns(now?: Date) {
+    return this.executeDueCampaigns(now)
+  },
+  getNextRun(campaignId: string): string | null {
+    const campaign = seedData.campaigns.find((c) => c.id === campaignId)
+    return campaign?.nextRunAt ?? null
   },
 }

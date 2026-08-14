@@ -40,6 +40,7 @@ import { schedulerLockService } from '@/services/scheduler/schedulerLock'
 import { discoveryStrategyService } from '@/services/scheduler/discoveryStrategyService'
 import { targetingSuggestionService } from '@/services/scheduler/targetingSuggestionService'
 import { providerFallbackService } from '@/services/scheduler/providerFallbackService'
+import { campaignAutomationService } from '@/services/automation/campaignAutomationService'
 import { leadDeliveryService } from '@/services/delivery/leadDeliveryService'
 import { notificationService } from '@/services/notifications/notificationService'
 import { creditService } from '@/services/credits/creditService'
@@ -149,6 +150,7 @@ export const services = {
   discoveryStrategy: discoveryStrategyService,
   targetingSuggestions: targetingSuggestionService,
   providerFallback: providerFallbackService,
+  automation: campaignAutomationService,
   delivery: leadDeliveryService,
   notificationService,
   creditService,

@@ -130,8 +130,11 @@ describe('Prompt 07 — scheduler', () => {
     campaign.status = 'paused'
     campaign.scheduleEnabled = true
     campaign.nextRunAt = new Date(Date.now() - 60_000).toISOString()
+    const beforeJobs = seedData.campaignScheduleJobs.length
     const results = await campaignSchedulerService.executeDueCampaigns(new Date())
-    expect(results.some((r) => r.skipReason === 'CAMPAIGN_PAUSED')).toBe(true)
+    // Prompt 13: non-ACTIVE campaigns are excluded from due selection (no provider calls)
+    expect(results.every((r) => r.campaignId !== campaign.id)).toBe(true)
+    expect(seedData.campaignScheduleJobs.length).toBe(beforeJobs)
     campaign.status = 'active'
   })
 
