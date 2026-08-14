@@ -4,6 +4,7 @@ export const CAMPAIGN_STATUSES = {
   DRAFT: 'draft',
   ACTIVE: 'active',
   PAUSED: 'paused',
+  COMPLETED: 'completed',
   ARCHIVED: 'archived',
 } as const
 

@@ -10,6 +10,8 @@ export const CUSTOMER_NAV = [
   { label: 'Businesses', path: '/app/businesses', icon: 'Building2' },
   { label: 'Campaigns', path: '/app/campaigns', icon: 'Target' },
   { label: 'Leads', path: '/app/leads', icon: 'Users' },
+  { label: "Today's leads", path: '/app/leads/today', icon: 'Users' },
+  { label: 'Automation', path: '/app/automation/history', icon: 'Activity' },
   { label: 'Verification', path: '/app/verification', icon: 'ShieldCheck' },
   { label: 'Saved Leads', path: '/app/saved-leads', icon: 'Bookmark' },
   { label: 'Analytics', path: '/app/analytics', icon: 'BarChart3' },
@@ -32,6 +34,7 @@ export const ADMIN_NAV = [
   { label: 'Platform billing', path: '/admin/billing', icon: 'IndianRupee' },
   { label: 'Discovery', path: '/admin/discovery', icon: 'Radar' },
   { label: 'AI', path: '/admin/ai', icon: 'Sparkles' },
+  { label: 'Automation', path: '/admin/automation', icon: 'Activity' },
   { label: 'Settings', path: '/admin/settings', icon: 'Settings' },
   { label: 'Activity', path: '/admin/activity', icon: 'Activity' },
 ] as const

@@ -91,6 +91,19 @@ const CampaignEditPage = lazy(() =>
 const LeadsPage = lazy(() =>
   import('@/features/leads/pages/LeadsPage').then((m) => ({ default: m.LeadsPage })),
 )
+const TodaysLeadsPage = lazy(() =>
+  import('@/features/leads/pages/TodaysLeadsPage').then((m) => ({ default: m.TodaysLeadsPage })),
+)
+const AutomationHistoryPage = lazy(() =>
+  import('@/features/automation/pages/AutomationHistoryPage').then((m) => ({
+    default: m.AutomationHistoryPage,
+  })),
+)
+const CampaignAutomationPage = lazy(() =>
+  import('@/features/campaigns/pages/CampaignAutomationPage').then((m) => ({
+    default: m.CampaignAutomationPage,
+  })),
+)
 const VerificationPage = lazy(() =>
   import('@/features/verification/pages/VerificationPage').then((m) => ({
     default: m.VerificationPage,
@@ -140,6 +153,11 @@ const OwnerDiscoveryPage = lazy(() =>
 )
 const OwnerAiPage = lazy(() =>
   import('@/features/admin/pages/OwnerAiPage').then((m) => ({ default: m.OwnerAiPage })),
+)
+const OwnerAutomationPage = lazy(() =>
+  import('@/features/admin/pages/OwnerAutomationPage').then((m) => ({
+    default: m.OwnerAutomationPage,
+  })),
 )
 const NotificationsPage = lazy(() =>
   import('@/features/notifications/pages/NotificationsPage').then((m) => ({
@@ -232,8 +250,14 @@ export function AppRouter() {
             <Route path="campaigns/new" element={<Lazy><CampaignCreatePage /></Lazy>} />
             <Route path="campaigns/:campaignId" element={<Lazy><CampaignDetailPage /></Lazy>} />
             <Route path="campaigns/:campaignId/edit" element={<Lazy><CampaignEditPage /></Lazy>} />
+            <Route
+              path="campaigns/:campaignId/automation"
+              element={<Lazy><CampaignAutomationPage /></Lazy>}
+            />
             <Route path="leads" element={<Lazy><LeadsPage /></Lazy>} />
+            <Route path="leads/today" element={<Lazy><TodaysLeadsPage /></Lazy>} />
             <Route path="leads/:leadId" element={<Lazy><LeadDetailPage /></Lazy>} />
+            <Route path="automation/history" element={<Lazy><AutomationHistoryPage /></Lazy>} />
             <Route path="verification" element={<Lazy><VerificationPage /></Lazy>} />
             <Route path="saved-leads" element={<Lazy><SavedLeadsPage /></Lazy>} />
             <Route path="analytics" element={<Lazy><AnalyticsPage /></Lazy>} />
@@ -271,6 +295,7 @@ export function AppRouter() {
           <Route path="billing" element={<Lazy><OwnerBillingPage /></Lazy>} />
           <Route path="discovery" element={<Lazy><OwnerDiscoveryPage /></Lazy>} />
           <Route path="ai" element={<Lazy><OwnerAiPage /></Lazy>} />
+          <Route path="automation" element={<Lazy><OwnerAutomationPage /></Lazy>} />
           <Route path="settings" element={<Lazy><AdminSettingsPage /></Lazy>} />
           <Route path="activity" element={<Lazy><AdminActivityPage /></Lazy>} />
         </Route>

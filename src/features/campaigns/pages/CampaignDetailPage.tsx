@@ -243,6 +243,18 @@ export function CampaignDetailPage() {
             <Card>
               <CardBody>
                 <h2 className="mb-3 font-semibold text-ink-900">Automatic lead generation</h2>
+                <p className="mb-3 text-sm text-ink-600">
+                  <Link
+                    className="font-medium text-brand-700 hover:underline"
+                    to={`/app/campaigns/${campaign.id}/automation`}
+                  >
+                    Open automation settings
+                  </Link>
+                  {' · '}
+                  <Link className="text-brand-700 hover:underline" to="/app/leads/today">
+                    Today&apos;s leads
+                  </Link>
+                </p>
                 <CampaignSchedulePanel campaign={campaign} onUpdated={() => void load()} />
               </CardBody>
             </Card>

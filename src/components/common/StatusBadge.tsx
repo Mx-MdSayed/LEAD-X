@@ -11,6 +11,7 @@ const campaignTone: Record<CampaignStatus, 'neutral' | 'success' | 'warning' | '
   draft: 'neutral',
   active: 'success',
   paused: 'warning',
+  completed: 'brand',
   archived: 'neutral',
 }
 
