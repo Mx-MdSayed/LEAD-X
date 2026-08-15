@@ -77,6 +77,17 @@ import { teamService } from '@/services/team/teamService'
 import { permissionService } from '@/services/permissions/permissionService'
 import { subscriptionLimitService } from '@/services/limits/subscriptionLimitService'
 import { campaignService } from '@/services/campaigns/campaignService'
+import { workspaceSettingsService } from '@/services/tenant/workspaceSettingsService'
+import {
+  tenantAccessService,
+  businessAccessService,
+  campaignAccessService,
+  leadAccessService,
+  accessControl,
+} from '@/services/access/accessServices'
+import { securityEventService, rateLimitService } from '@/services/security/securityEventService'
+import { platformTenantService } from '@/services/platform/platformTenantService'
+import { leadExportService } from '@/services/leads/leadExportService'
 // MockSubscriptionService replaced by subscriptionBillingService
 
 function createAIProvider(): AIProvider {
@@ -115,6 +126,16 @@ export const services = {
   team: teamService,
   permissions: permissionService,
   limits: subscriptionLimitService,
+  workspaceSettings: workspaceSettingsService,
+  tenantAccess: tenantAccessService,
+  businessAccess: businessAccessService,
+  campaignAccess: campaignAccessService,
+  leadAccess: leadAccessService,
+  accessControl,
+  securityEvents: securityEventService,
+  rateLimits: rateLimitService,
+  platformTenants: platformTenantService,
+  leadExport: leadExportService,
   aiBuilder: aiCampaignBuilderService,
   ai: createAIProvider(),
   /** @deprecated prefer leadProvider / leadService */
@@ -192,6 +213,16 @@ export {
   teamService,
   permissionService,
   subscriptionLimitService,
+  workspaceSettingsService,
+  tenantAccessService,
+  businessAccessService,
+  campaignAccessService,
+  leadAccessService,
+  accessControl,
+  securityEventService,
+  rateLimitService,
+  platformTenantService,
+  leadExportService,
   aiCampaignBuilderService,
   leadDiscoveryService,
   leadDiscoveryJobService,

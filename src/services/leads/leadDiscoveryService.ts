@@ -16,6 +16,7 @@ import {
   requireAuthContext,
   requirePermission,
   requireTenantBusiness,
+  requireActiveTenantOperational,
 } from '@/services/session/context'
 import { clampDiscoveryLimit, leadProviderConfig } from '@/config/leadProvider'
 import { leadNormalizationService } from './leadNormalizationService'
@@ -295,6 +296,7 @@ export const leadDiscoveryJobService = {
     ensureSeedArrays()
     const ctx = requireAuthContext()
     requirePermission(ctx, 'lead.discover')
+    requireActiveTenantOperational(ctx)
     const campaign = requireCampaignForDiscovery(ctx, input.campaignId, {
       allowNonActive: Boolean(input.preview),
     })

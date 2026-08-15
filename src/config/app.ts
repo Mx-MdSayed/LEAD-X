@@ -38,6 +38,7 @@ export const ADMIN_NAV = [
   { label: 'Discovery', path: '/admin/discovery', icon: 'Radar' },
   { label: 'AI', path: '/admin/ai', icon: 'Sparkles' },
   { label: 'Automation', path: '/admin/automation', icon: 'Activity' },
+  { label: 'Security', path: '/admin/security', icon: 'ShieldCheck' },
   { label: 'Settings', path: '/admin/settings', icon: 'Settings' },
   { label: 'Activity', path: '/admin/activity', icon: 'Activity' },
 ] as const

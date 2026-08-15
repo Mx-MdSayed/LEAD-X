@@ -80,12 +80,23 @@ export const BUSINESS_MEMBER_ROLES = {
 export type BusinessMemberRole =
   (typeof BUSINESS_MEMBER_ROLES)[keyof typeof BUSINESS_MEMBER_ROLES]
 
+/** Prompt 15 access levels for business_memberships */
+export const BUSINESS_ACCESS_LEVELS = {
+  MANAGE: 'MANAGE',
+  EDIT: 'EDIT',
+  VIEW: 'VIEW',
+} as const
+
+export type BusinessAccessLevel =
+  (typeof BUSINESS_ACCESS_LEVELS)[keyof typeof BUSINESS_ACCESS_LEVELS]
+
 export interface BusinessMember extends Timestamps {
   id: UUID
   tenantId: UUID
   businessId: UUID
   userId: UUID
   role: BusinessMemberRole
+  accessLevel?: BusinessAccessLevel
   status: EntityStatus | 'invited' | 'suspended'
 }
 

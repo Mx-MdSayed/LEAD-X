@@ -269,7 +269,7 @@ describe('SECURITY + CREDITS', () => {
   })
 
   it('blocks sales from discovering', async () => {
-    await loginAs('sales@leadx.app')
+    await loginAs('viewer@leadx.app')
     await expect(
       leadDiscoveryService.discoverCampaignLeads('camp_kolkata_buyers'),
     ).rejects.toMatchObject({ code: 'forbidden' })

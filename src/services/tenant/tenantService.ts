@@ -9,7 +9,8 @@ import {
 import { AUDIT_ACTIONS } from '@/types'
 
 export interface TeamMemberView extends TenantMember {
-  user: Pick<User, 'id' | 'fullName' | 'email' | 'avatarUrl' | 'status'>
+  user: Pick<User, 'id' | 'fullName' | 'email' | 'avatarUrl' | 'status' | 'lastLoginAt'>
+  businesses: Array<{ id: string; name: string; accessLevel: string | null }>
 }
 
 export const tenantService = {
@@ -58,6 +59,20 @@ export const tenantService = {
       .filter((m) => m.tenantId === ctx.tenant.id && m.status !== 'removed')
       .map((m) => {
         const user = seedData.users.find((u) => u.id === m.userId)
+        const bizMemberships = (seedData.businessMembers ?? []).filter(
+          (bm) =>
+            bm.tenantId === ctx.tenant.id &&
+            bm.userId === m.userId &&
+            bm.status === 'active',
+        )
+        const businesses = bizMemberships.map((bm) => {
+          const biz = seedData.businesses.find((b) => b.id === bm.businessId)
+          return {
+            id: bm.businessId,
+            name: biz?.name ?? bm.businessId,
+            accessLevel: bm.accessLevel ?? null,
+          }
+        })
         return {
           ...m,
           user: {
@@ -66,7 +81,9 @@ export const tenantService = {
             email: user?.email ?? '',
             avatarUrl: user?.avatarUrl ?? null,
             status: user?.status ?? 'active',
+            lastLoginAt: user?.lastLoginAt ?? null,
           },
+          businesses,
         }
       })
   },

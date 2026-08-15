@@ -57,7 +57,10 @@ export function resolveSessionFromToken(token: string): AuthSession | null {
   if (!membership) return null
 
   const tenant = seedData.tenants.find((t) => t.id === membership.tenantId)
-  if (!tenant || tenant.status !== 'active') return null
+  // CANCELLED/ARCHIVED block session. SUSPENDED allows limited billing/support session.
+  if (!tenant || tenant.status === 'cancelled' || tenant.status === 'archived') {
+    return null
+  }
 
   const onboarding = seedData.onboardings.find(
     (o) => o.userId === user.id && o.tenantId === tenant.id,
@@ -121,7 +124,31 @@ export function requireTenantBusiness(
   if (!options?.allowArchived && business.status === 'archived') {
     throw new AppError('Business is archived', { code: 'business_archived', status: 400 })
   }
+  if (ctx.role !== 'OWNER' && ctx.role !== 'ADMIN' && !ctx.user.isSuperAdmin) {
+    const settings = seedData.workspaceSettings?.find((s) => s.tenantId === ctx.tenant.id)
+    const enforce = settings?.enforceBusinessScope === true
+    if (enforce) {
+      const memberships = (seedData.businessMembers ?? []).filter(
+        (m) =>
+          m.tenantId === ctx.tenant.id &&
+          m.userId === ctx.user.id &&
+          m.status === 'active',
+      )
+      if (!memberships.some((m) => m.businessId === businessId)) {
+        throw new AppError('Business not found', { code: 'not_found', status: 404 })
+      }
+    }
+  }
   return business
+}
+
+export function requireActiveTenantOperational(ctx: RequestContext): void {
+  if (ctx.tenant.status === 'suspended' || ctx.tenant.status === 'cancelled') {
+    throw new AppError('Workspace is suspended. Limited billing access only.', {
+      code: 'forbidden',
+      status: 403,
+    })
+  }
 }
 
 export function delay(ms = 180): Promise<void> {

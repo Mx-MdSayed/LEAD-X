@@ -507,6 +507,34 @@ Extends Prompt 08 billing (does not rebuild). Configuration-driven plans:
 
 ---
 
+## Prompt 15 — Multi-Tenant Workspace + Team Users + RBAC + Business Management
+
+Extends Prompt 02/09 tenancy (does not rebuild). Customer workspaces are isolated; roles and permissions are enforced in services; platform `isSuperAdmin` (`/admin`) is separate from customer `OWNER`.
+
+Implemented:
+
+- Tenant statuses: `active` | `trial` | `suspended` | `cancelled` (+ archived)
+- Roles: OWNER, ADMIN, MANAGER, MEMBER, VIEWER (+ legacy SALES_EXECUTIVE → MEMBER)
+- Permission catalog + `permissionService` / access services (`tenant` / `business` / `campaign` / `lead`)
+- Business switcher + `business_memberships` access levels (MANAGE/EDIT/VIEW) + optional `enforceBusinessScope`
+- Team invitations with **token hash only**, 7-day expiry, resend (rotates hash), last-OWNER protection
+- Workspace settings (`/app/settings/workspace`), profile settings, team assign-business UX
+- Platform tenant suspend/reactivate (`/admin/tenants`); suspended tenants block discovery/verify/qualify/automation/export
+- Rate-limit + `security_events` foundation; owner dashboard `/admin/security`
+- Lead export service: `lead.export` + plan quota + bulk ID authorization
+- Frontend route guards (`RequirePermission`, `RequireOwner`, `RequireAdmin`, `RequireSuperAdmin`) — UX only
+- Schema/RLS notes: `docs/schema-prompt15.sql`
+- Tests: `src/tests/prompt15.test.ts`
+
+### Intentionally deferred (Prompt 16+)
+
+- Live email provider for invitation delivery
+- Full Postgres RLS wiring against production auth JWT claims
+- Custom role editor UI
+- Session revoke-all across devices with server session store
+
+---
+
 ## License
 
 Proprietary — LeadX

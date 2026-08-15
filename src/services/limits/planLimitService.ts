@@ -177,7 +177,7 @@ export const planLimitService = {
         feature === 'campaigns'
           ? `Your plan's active campaign limit (${limit}) has been reached.`
           : feature === 'businesses'
-            ? `Your plan's business limit (${limit}) has been reached.`
+            ? 'Your current plan has reached its business limit.'
             : `Plan limit reached for ${feature.replace(/_/g, ' ')}.`
       return {
         allowed: false,

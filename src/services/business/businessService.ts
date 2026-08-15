@@ -241,8 +241,7 @@ export const businessService = {
     const allowed = await subscriptionLimitService.canCreateBusiness(ctx.tenant.id)
     if (!allowed.allowed) {
       throw new AppError(
-        allowed.reason ??
-          'You have reached the business limit for your current plan. Upgrade to add more businesses.',
+        allowed.reason ?? 'Your current plan has reached its business limit.',
         { code: 'validation_failed', status: 400 },
       )
     }
@@ -488,7 +487,7 @@ export const businessService = {
     if (!allowed.allowed) {
       throw new AppError(
         allowed.reason ??
-          'You have reached the business limit for your current plan. Upgrade to restore this business.',
+          'Your current plan has reached its business limit.',
         { code: 'validation_failed', status: 400 },
       )
     }

@@ -19,6 +19,7 @@ import {
   requireAuthContext,
   requirePermission,
   requireTenantBusiness,
+  requireActiveTenantOperational,
 } from '@/services/session/context'
 import {
   classifyAiScore,
@@ -181,6 +182,7 @@ async function runQualification(
   aiUsageService.ensureDefaultModels()
   const ctx = requireAuthContext()
   requirePermission(ctx, 'lead.qualify')
+  requireActiveTenantOperational(ctx)
   const lead = requireLead(ctx, leadId)
   requireTenantBusiness(ctx, lead.businessId, { allowArchived: true })
 
